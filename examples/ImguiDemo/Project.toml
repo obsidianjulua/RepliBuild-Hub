@@ -7,6 +7,9 @@ authors = ["John <archjulialua@gmail.com>"]
 Libdl = "8f399da3-3557-5675-b5ff-fb832c97cbdb"
 RepliBuild = "4450f29b-7b71-45c6-8742-e7520a479938"
 
+[sources]
+RepliBuild = {path = "/home/john/Desktop/Projects/RepliBuild.jl"}
+
 [compat]
 Libdl = "1.11.0"
 
