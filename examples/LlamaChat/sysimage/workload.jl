@@ -19,11 +19,13 @@ using LlamaChat
 let GM = LlamaChat._gui_module()
 
 # Writing a sysimage defers every module's __init__ to image load (that is where
-# handles and addresses exist), so the wrappers just included have not run
+# handles and addresses exist), so the wrappers loaded here have not run
 # theirs: imgui's thunk table is empty and the first frame would call through
-# a null pointer ("AOT thunk pointer is null"). Run them for the workload; they
-# are idempotent, and the image runs them again at every start.
-for m in (GM.Imgui, GM.Glfw, GM.Libvterm)
+# a null pointer ("AOT thunk pointer is null"). llama.cpp's too, and the template
+# probe below (llama_chat_apply_template) goes through an AOT thunk. Run them for
+# the workload; they are idempotent, and the image runs them again at every start.
+# Llamacpp's only opens its libraries and fills the table: no backend comes up.
+for m in (LlamaChat.Llamacpp, GM.Imgui, GM.Glfw, GM.Libvterm)
     isdefined(m, :__init__) && Base.invokelatest(getfield(m, :__init__))
 end
 

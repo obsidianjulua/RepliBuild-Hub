@@ -610,9 +610,11 @@ a model; an initialised-backend flag would be baked in with no backend behind
 it.
 
 An image is a snapshot: Julia runs the LlamaChat inside it and ignores `src/`.
-`llamagui` uses `LlamaChat.so` only when it is at least as new as `src/` and
-`Project.toml`, and otherwise starts without it and says so. Rebuild after
-changing LlamaChat.
+`llamagui` uses `LlamaChat.so` only when it is at least as new as `src/`,
+`lib/`, `Project.toml` and `Manifest.toml`, and otherwise starts without it and
+names the newer file. Rebuild after changing LlamaChat or re-vendoring `lib/`:
+the image holds the wrappers' Julia code, and one baked in against an older
+thunks library calls through null pointers.
 
 ### Downloading models
 
