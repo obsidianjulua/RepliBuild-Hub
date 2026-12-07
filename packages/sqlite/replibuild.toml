@@ -46,6 +46,12 @@ enable = true
 #   char *sqlite3_mprintf(const char*,...)            :3238
 #   char *sqlite3_snprintf(int,char*,const char*,...) :3240
 #   void  sqlite3_log(int,const char*,...)            :9954
+# Added 2026-12-07, checked against the same header. The variadic types of
+# the config calls come from the comment on each option's #define:
+#   int  sqlite3_config(int, ...)                         :1729  options :2214-2243
+#   int  sqlite3_db_config(sqlite3*, int op, ...)         :1748  options :2699-2722
+#   void sqlite3_str_appendf(sqlite3_str*, const char*, ...) :8879
+#   int  sqlite3_vtab_config(sqlite3*, int op, ...)       :10202
 proven_at = "fa2905e70a3d9659cd219162d7f1ebfb3715a206"
 
 sqlite3_mprintf = [
@@ -68,14 +74,44 @@ sqlite3_log = [
     ["Cstring", "Cint"],
     ["Cstring", "Cstring"],
 ]
+# The no-argument options (SINGLETHREAD, MULTITHREAD, SERIALIZED) use the base
+# wrapper.
+sqlite3_config = [
+    ["Cint"],                      # MEMSTATUS, URI, COVERING_INDEX_SCAN, SMALL_MALLOC, …
+    ["Cint", "Cint"],              # LOOKASIDE
+    ["Clonglong"],                 # MEMDB_MAXSIZE
+    ["Clonglong", "Clonglong"],    # MMAP_SIZE
+    ["Ptr{Cint}"],                 # PCACHE_HDRSZ, ROWID_IN_VIEW
+    ["Ptr{Cvoid}", "Ptr{Cvoid}"],  # LOG (xFunc, void*), SQLLOG
+]
+sqlite3_db_config = [
+    ["Cint", "Ptr{Cint}"],         # every on/off option: ENABLE_FKEY, ENABLE_LOAD_EXTENSION, DEFENSIVE, …
+    ["Cstring"],                   # MAINDBNAME
+    ["Ptr{Cvoid}", "Cint", "Cint"],  # LOOKASIDE
+]
+sqlite3_vtab_config = [
+    ["Cint"],                      # CONSTRAINT_SUPPORT
+]
+sqlite3_str_appendf = [
+    ["Cstring"],
+    ["Cint"],
+    ["Cdouble"],
+    ["Cstring", "Cint"],
+    ["Cstring", "Cstring"],
+]
 
 # ── Owned char* returns ──
 # sqlite3_mprintf allocates its result via sqlite3_malloc; the caller must release
 # it with sqlite3_free. Declare it owned so the wrapper copies to a Julia String and
 # frees the C buffer (v2.5.10 [wrap.cstring_owned]) instead of leaking on every call.
 # (sqlite3_snprintf writes into a caller-provided buffer — NOT owned — so it is absent.)
+# Same contract, documented at sqlite3.h:4674-4675 and :8830 (3.53.4):
+#   char *sqlite3_expanded_sql(sqlite3_stmt*)   :4682  "obtained from sqlite3_malloc() and must be freed"
+#   char *sqlite3_str_finish(sqlite3_str*)      :8840  "pass the returned value to sqlite3_free()"
 [wrap.cstring_owned]
 sqlite3_mprintf = "sqlite3_free"
+sqlite3_expanded_sql = "sqlite3_free"
+sqlite3_str_finish = "sqlite3_free"
 
 # ── Destructor sentinels ──
 # SQLITE_STATIC = ((sqlite3_destructor_type)0)
@@ -161,6 +197,208 @@ ret = "int"
 
 [wrap.macros.SQLITE_DETERMINISTIC]
 ret = "int"
+
+
+# ── Version (sqlite3.h:149-151; compare with sqlite3_libversion*() for the linked library) ──
+
+[wrap.macros.SQLITE_VERSION]
+ret = "const char*"
+
+[wrap.macros.SQLITE_SOURCE_ID]
+ret = "const char*"
+
+[wrap.macros.SQLITE_VERSION_NUMBER]
+ret = "int"
+
+# ── Remaining primary result codes (sqlite3.h:452-478) ──
+
+[wrap.macros.SQLITE_INTERNAL]
+ret = "int"
+
+[wrap.macros.SQLITE_PERM]
+ret = "int"
+
+[wrap.macros.SQLITE_LOCKED]
+ret = "int"
+
+[wrap.macros.SQLITE_READONLY]
+ret = "int"
+
+[wrap.macros.SQLITE_INTERRUPT]
+ret = "int"
+
+[wrap.macros.SQLITE_IOERR]
+ret = "int"
+
+[wrap.macros.SQLITE_CORRUPT]
+ret = "int"
+
+[wrap.macros.SQLITE_NOTFOUND]
+ret = "int"
+
+[wrap.macros.SQLITE_FULL]
+ret = "int"
+
+[wrap.macros.SQLITE_CANTOPEN]
+ret = "int"
+
+[wrap.macros.SQLITE_PROTOCOL]
+ret = "int"
+
+[wrap.macros.SQLITE_EMPTY]
+ret = "int"
+
+[wrap.macros.SQLITE_SCHEMA]
+ret = "int"
+
+[wrap.macros.SQLITE_TOOBIG]
+ret = "int"
+
+[wrap.macros.SQLITE_MISMATCH]
+ret = "int"
+
+[wrap.macros.SQLITE_NOLFS]
+ret = "int"
+
+[wrap.macros.SQLITE_AUTH]
+ret = "int"
+
+[wrap.macros.SQLITE_FORMAT]
+ret = "int"
+
+[wrap.macros.SQLITE_RANGE]
+ret = "int"
+
+[wrap.macros.SQLITE_NOTADB]
+ret = "int"
+
+[wrap.macros.SQLITE_NOTICE]
+ret = "int"
+
+[wrap.macros.SQLITE_WARNING]
+ret = "int"
+
+# ── Extended codes callers branch on (with sqlite3_extended_result_codes or SQLITE_OPEN_EXRESCODE) ──
+
+[wrap.macros.SQLITE_CONSTRAINT_CHECK]
+ret = "int"
+
+[wrap.macros.SQLITE_CONSTRAINT_FOREIGNKEY]
+ret = "int"
+
+[wrap.macros.SQLITE_CONSTRAINT_NOTNULL]
+ret = "int"
+
+[wrap.macros.SQLITE_CONSTRAINT_PRIMARYKEY]
+ret = "int"
+
+[wrap.macros.SQLITE_CONSTRAINT_UNIQUE]
+ret = "int"
+
+[wrap.macros.SQLITE_BUSY_TIMEOUT]
+ret = "int"
+
+# ── More open flags (for sqlite3_open_v2) ──
+
+[wrap.macros.SQLITE_OPEN_URI]
+ret = "int"
+
+[wrap.macros.SQLITE_OPEN_SHAREDCACHE]
+ret = "int"
+
+[wrap.macros.SQLITE_OPEN_PRIVATECACHE]
+ret = "int"
+
+[wrap.macros.SQLITE_OPEN_NOFOLLOW]
+ret = "int"
+
+[wrap.macros.SQLITE_OPEN_EXRESCODE]
+ret = "int"
+
+# ── sqlite3_config options (sqlite3.h:2214-2243; argument types are in [wrap.varargs]) ──
+
+[wrap.macros.SQLITE_CONFIG_SINGLETHREAD]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_MULTITHREAD]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_SERIALIZED]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_MEMSTATUS]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_LOOKASIDE]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_LOG]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_URI]
+ret = "int"
+
+[wrap.macros.SQLITE_CONFIG_MMAP_SIZE]
+ret = "int"
+
+# ── sqlite3_db_config options (sqlite3.h:2699-2722) ──
+
+[wrap.macros.SQLITE_DBCONFIG_MAINDBNAME]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_LOOKASIDE]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_ENABLE_FKEY]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_ENABLE_TRIGGER]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_ENABLE_VIEW]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_ENABLE_LOAD_EXTENSION]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_RESET_DATABASE]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_DEFENSIVE]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_DQS_DML]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_DQS_DDL]
+ret = "int"
+
+[wrap.macros.SQLITE_DBCONFIG_TRUSTED_SCHEMA]
+ret = "int"
+
+# ── sqlite3_vtab_config options and function flags ──
+
+[wrap.macros.SQLITE_VTAB_CONSTRAINT_SUPPORT]
+ret = "int"
+
+[wrap.macros.SQLITE_VTAB_INNOCUOUS]
+ret = "int"
+
+[wrap.macros.SQLITE_VTAB_DIRECTONLY]
+ret = "int"
+
+[wrap.macros.SQLITE_DIRECTONLY]
+ret = "int"
+
+[wrap.macros.SQLITE_INNOCUOUS]
+ret = "int"
+
+[wrap.macros.SQLITE_SUBTYPE]
+ret = "int"
+
+[wrap.macros.SQLITE_PREPARE_PERSISTENT]
+ret = "int"
+
 
 [types]
 strictness = "warn"

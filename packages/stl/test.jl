@@ -1,7 +1,7 @@
 #!/usr/bin/env julia
-# stl Hub package — cold rebuild
+# stl Hub package — build and canary
 #
-# Host-local wrap. clean + build + wrap, then the canary. Behavioral
+# Host-local wrap. build + wrap, then the canary. Behavioral
 # coverage lives in test_deep.jl — do not use this file to ask "does
 # the wrapper work".
 #
@@ -17,7 +17,6 @@ const JULIA_DIR = joinpath(PKG_DIR, "julia")
 @testset "stl Hub Package" begin
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libstl.so") || endswith(lib, "libstl.dylib") || endswith(lib, "libstl.dll")

@@ -279,6 +279,317 @@ args = ["duk_context*", "int", "size_t*"]
 ret = "const char*"
 args = ["duk_context*", "int"]
 
+# ── Variadic functions ──
+# This build defines DUK_API_VARIADIC_MACROS (src/duktape.h:218), so the
+# *_stash fallbacks are compiled out and these three are the variadic API.
+# Checked by hand against src/duktape.h at the pinned commit:
+#   const char *duk_push_sprintf(duk_context*, const char *fmt, ...)                :708
+#   duk_idx_t   duk_push_error_object_raw(ctx, err_code, filename, line, fmt, ...)  :748
+#   void        duk_error_raw(ctx, err_code, filename, line, fmt, ...)              :545
+# duk_error_raw never returns: it longjmps to the nearest Duktape catch point.
+# Call it only from inside a Duktape/C function that Duktape itself called
+# (under duk_pcall/duk_safe_call), never from plain Julia code.
+# List ONLY the variadic arg types; the fixed ones come from DWARF.
+[wrap.varargs]
+proven_at = "5fda2196179bd30d06a59e76da77c67567b475ac"
+duk_push_sprintf = [
+    ["Cstring"],
+    ["Cint"],
+    ["Cdouble"],
+    ["Cstring", "Cint"],
+    ["Cstring", "Cstring"],
+]
+duk_push_error_object_raw = [
+    ["Cstring"],
+    ["Cint"],
+]
+duk_error_raw = [
+    ["Cstring"],
+    ["Cint"],
+]
+
+# ── Version and stack constants (src/duktape.h:185, :310-320) ──
+
+[wrap.macros.DUK_VERSION]
+ret = "long"
+
+[wrap.macros.DUK_INVALID_INDEX]
+ret = "int"
+
+[wrap.macros.DUK_VARARGS]
+ret = "int"
+
+[wrap.macros.DUK_API_ENTRY_STACK]
+ret = "unsigned"
+
+# ── Value types, as duk_get_type() returns them (:323-334) ──
+
+[wrap.macros.DUK_TYPE_NONE]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_UNDEFINED]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_NULL]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_BOOLEAN]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_NUMBER]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_STRING]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_OBJECT]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_BUFFER]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_POINTER]
+ret = "int"
+
+[wrap.macros.DUK_TYPE_LIGHTFUNC]
+ret = "int"
+
+# ── Type masks, for duk_check_type_mask() (:337-346; THROW/PROMOTE are internal) ──
+
+[wrap.macros.DUK_TYPE_MASK_NONE]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_UNDEFINED]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_NULL]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_BOOLEAN]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_NUMBER]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_STRING]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_OBJECT]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_BUFFER]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_POINTER]
+ret = "unsigned"
+
+[wrap.macros.DUK_TYPE_MASK_LIGHTFUNC]
+ret = "unsigned"
+
+# ── Coercion hints (:351-355) ──
+
+[wrap.macros.DUK_HINT_NONE]
+ret = "int"
+
+[wrap.macros.DUK_HINT_STRING]
+ret = "int"
+
+[wrap.macros.DUK_HINT_NUMBER]
+ret = "int"
+
+# ── duk_enum() flags (:358-366) ──
+
+[wrap.macros.DUK_ENUM_INCLUDE_NONENUMERABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_INCLUDE_HIDDEN]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_INCLUDE_SYMBOLS]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_EXCLUDE_STRINGS]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_OWN_PROPERTIES_ONLY]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_ARRAY_INDICES_ONLY]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_SORT_ARRAY_INDICES]
+ret = "unsigned"
+
+[wrap.macros.DUK_ENUM_NO_PROXY_BEHAVIOR]
+ret = "unsigned"
+
+# ── duk_compile() flags (:371-374; the rest are marked internal) ──
+
+[wrap.macros.DUK_COMPILE_EVAL]
+ret = "unsigned"
+
+[wrap.macros.DUK_COMPILE_FUNCTION]
+ret = "unsigned"
+
+[wrap.macros.DUK_COMPILE_STRICT]
+ret = "unsigned"
+
+[wrap.macros.DUK_COMPILE_SHEBANG]
+ret = "unsigned"
+
+# ── duk_def_prop() flags (:383-392) and the ATTR_* shorthands (:427-433) ──
+
+[wrap.macros.DUK_DEFPROP_WRITABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ENUMERABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_CONFIGURABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_HAVE_WRITABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_HAVE_ENUMERABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_HAVE_CONFIGURABLE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_HAVE_VALUE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_HAVE_GETTER]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_HAVE_SETTER]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_FORCE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_W]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_E]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_C]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_WE]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_WC]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_EC]
+ret = "unsigned"
+
+[wrap.macros.DUK_DEFPROP_ATTR_WEC]
+ret = "unsigned"
+
+# ── Thread and GC flags (:436, :439) ──
+
+[wrap.macros.DUK_THREAD_NEW_GLOBAL_ENV]
+ret = "unsigned"
+
+[wrap.macros.DUK_GC_COMPACT]
+ret = "unsigned"
+
+# ── Error codes (:442-449), Duktape/C return codes (:452-458), call results (:461-462) ──
+
+[wrap.macros.DUK_ERR_NONE]
+ret = "int"
+
+[wrap.macros.DUK_ERR_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_ERR_EVAL_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_ERR_RANGE_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_ERR_REFERENCE_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_ERR_SYNTAX_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_ERR_TYPE_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_ERR_URI_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_EVAL_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_RANGE_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_REFERENCE_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_SYNTAX_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_TYPE_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_RET_URI_ERROR]
+ret = "int"
+
+[wrap.macros.DUK_EXEC_SUCCESS]
+ret = "int"
+
+[wrap.macros.DUK_EXEC_ERROR]
+ret = "int"
+
+# ── Buffer object types, for duk_push_buffer_object() (:781-792) ──
+
+[wrap.macros.DUK_BUFOBJ_ARRAYBUFFER]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_NODEJS_BUFFER]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_DATAVIEW]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_INT8ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_UINT8ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_UINT8CLAMPEDARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_INT16ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_UINT16ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_INT32ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_UINT32ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_FLOAT32ARRAY]
+ret = "int"
+
+[wrap.macros.DUK_BUFOBJ_FLOAT64ARRAY]
+ret = "int"
+
+
 [types]
 allow_unknown_enums = false
 strictness = "warn"

@@ -1,9 +1,12 @@
 #!/usr/bin/env julia
-# micropython Hub package — cold rebuild
+# micropython Hub package — build and gates
 #
-# DESTRUCTIVE: clean() wipes build/, julia/ and the cache. embed/ (the harvested
-# source tree, see harvest_embed.sh) lives in the package directory and is
-# kept. Then build + wrap + gates, then the deep test against the fresh wrapper.
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only micropython
+# embed/ (the harvested source tree, see harvest_embed.sh) lives in the package
+# directory. build + wrap + gates, then the deep test against the wrapper.
 #
 # Usage:  julia --project=/path/to/RepliBuild.jl packages/micropython/test.jl
 
@@ -31,8 +34,7 @@ const EMBED     = joinpath(PKG_DIR, "embed")
 end
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH; deps=false)
-    @test isdir(EMBED)       # clean did not touch the harvested tree
+    @test isdir(EMBED)       # the harvested tree is there
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libmicropython.so")

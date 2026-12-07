@@ -318,8 +318,12 @@ end
 @testset "Binary-safe strings (embedded NULs)" begin
     L = Lua.luaL_newstate()
 
+    # Bytes that travel with their length go as `codeunits`: a `String`
+    # holding a NUL is refused at a `const char*` (RepliBuild 4.6.0).
     s = "a\0b\0c"
-    Lua.lua_pushlstring(L, s, sizeof(s))
+    @test_throws ArgumentError Lua.lua_pushlstring(L, s, sizeof(s))
+    @test Lua.lua_gettop(L) == 0
+    Lua.lua_pushlstring(L, codeunits(s), sizeof(s))
     @test Lua.lua_rawlen(L, -1) == 5
 
     len = Ref{Csize_t}(0)
@@ -327,7 +331,7 @@ end
     @test len[] == 5
 
     # Two lstrings with identical bytes are the same interned string
-    Lua.lua_pushlstring(L, "a\0b\0c", 5)
+    Lua.lua_pushlstring(L, codeunits("a\0b\0c"), 5)
     @test Lua.lua_rawequal(L, -1, -2) == 1
     Lua.lua_settop(L, 0)
 

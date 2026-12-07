@@ -1,0 +1,19 @@
+name = "FeedReader"
+uuid = "246eeb34-1d4f-459d-9fc5-721075f552e3"
+authors = ["John <archjulialua@gmail.com>"]
+version = "0.1.0"
+
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+Libdl = "8f399da3-3557-5675-b5ff-fb832c97cbdb"
+RepliBuild = "4450f29b-7b71-45c6-8742-e7520a479938"
+
+[sources]
+RepliBuild = { path = "/home/john/Desktop/Projects/RepliBuild.jl" }
+
+[extras]
+Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Sockets", "Test"]

@@ -1,0 +1,30 @@
+# rustlibm: `libm`, the Rust port of MUSL's math library (rust-lang/libm).
+#
+# A Rust crate, built as it is: nothing in it is `extern "C"`. Its functions
+# are ordinary `pub fn`s, and the ones that return two values (`frexp`, `modf`,
+# `sincos`, `remquo`, `lgamma_r`) return them the way rustc does, in two
+# registers; in Julia they come back as tuples.
+#
+#     Rustlibm = RepliBuild.use("rustlibm")
+#     Rustlibm.frexp(8.0)        # (0.5, 4)
+#
+# It needs a RepliBuild with the Rust front end, and `cargo` and `rustc` on
+# PATH. The crate is `#![no_std]` and denies its own warnings; RepliBuild
+# builds it as a dependency of a small root crate it writes under build/, and
+# caps lints. Nothing is written into the checkout.
+
+[project]
+name = "rustlibm"
+version = "0.2.8"
+root = "."
+
+[dependencies.libm]
+type = "git"
+url = "https://github.com/rust-lang/libm.git"
+tag = "libm-v0.2.8"
+commit = "721a5edc1be6b0412e4b1704590aed76f9a55899"
+
+[rust]
+dependency = "libm"
+# Optimized, the compiler proves that none of the 114 functions can panic.
+opt_level = 3

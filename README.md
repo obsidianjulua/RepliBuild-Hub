@@ -132,6 +132,48 @@ Libraries that generate at **build** time rather than configure time (libpng's
 `pnglibconf.h` comes out of an awk pipeline wired as a custom command) are *not* covered
 by this and need a shipped fallback or `RepliBuild.ingest()`.
 
+## A Rust package
+
+`rustlibm` is a Rust crate: [`libm`](https://github.com/rust-lang/libm), the Rust port
+of MUSL's math library, built from its pinned source like every other package and with
+nothing in it changed. It has no `extern "C"` API; its functions are ordinary `pub fn`s.
+
+```julia
+Rustlibm = RepliBuild.use("rustlibm")
+Rustlibm.sin(1.0)        # 0.8414709848078965
+Rustlibm.frexp(8.0)      # (0.5, 4): two values back, as a tuple
+```
+
+`rustsemver` is the Rust package for values Rust owns: a parsed version holds heap memory,
+so in Julia it is an object that frees it through Rust's own drop code.
+
+```julia
+S = RepliBuild.use("rustsemver")
+v = S.Version_parse("1.4.0-beta.2")
+(v.major, v.minor, v.patch)                                                       # (1, 4, 0)
+S.VersionReq_matches(S.VersionReq_parse(">=1.2, <2"), S.Version_parse("1.9.3"))    # true
+S.Version_parse("not a version")                                                  # throws RustError
+```
+
+RepliBuild's Rust support is in progress: it wraps a crate's public functions, `#[inline]`
+ones included, with plain data (numbers, strings, slices, records, tuples, enums) and with
+values Rust owns (a `String` is a Julia `String`, a `Vec` a `Vector`, anything else an
+object Julia frees through Rust). A generic function is wrapped for the types the recipe
+names (`[rust] instantiate`). Trait objects are not wrapped yet. It needs `cargo` and `rustc` on `PATH`, and a RepliBuild that has the Rust
+front end. A Rust package's recipe is a `[rust]` section instead of `[compile]`:
+
+```toml
+[dependencies.libm]
+type = "git"
+url = "https://github.com/rust-lang/libm.git"
+tag = "libm-v0.2.8"
+commit = "721a5edc1be6b0412e4b1704590aed76f9a55899"
+
+[rust]
+dependency = "libm"
+opt_level = 3
+```
+
 ## Environment Variable
 
 Override the hub URL for private registries or mirrors:

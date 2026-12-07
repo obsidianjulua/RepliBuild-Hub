@@ -208,6 +208,78 @@ end
     end
 end
 
+@testset "Macro shims: constants, type flags, setters" begin
+    # Value macros (cJSON.h:82-100, :137). The version macros must agree with
+    # the library's own cJSON_Version().
+    @test "$(C.CJSON_VERSION_MAJOR()).$(C.CJSON_VERSION_MINOR()).$(C.CJSON_VERSION_PATCH())" ==
+          C.cJSON_Version()
+    @test C.cJSON_Invalid() == 0
+    flags = [C.cJSON_False(), C.cJSON_True(), C.cJSON_NULL(), C.cJSON_Number(),
+             C.cJSON_String(), C.cJSON_Array(), C.cJSON_Object(), C.cJSON_Raw()]
+    @test flags == [1 << i for i in 0:7]
+    @test C.cJSON_IsReference() == 256
+    @test C.cJSON_StringIsConst() == 512
+    @test C.CJSON_NESTING_LIMIT() == 1000
+
+    # The flags read cJSON.type_ directly, matching the Is* predicates.
+    withjson("""{"s":"x","i":1,"t":true,"f":false,"n":null,"a":[],"o":{}}""") do root
+        typ(k) = item(C.cJSON_GetObjectItemCaseSensitive(root, k)).type_ & 0xff
+        @test typ("s") == C.cJSON_String()
+        @test typ("i") == C.cJSON_Number()
+        @test typ("t") == C.cJSON_True()
+        @test typ("f") == C.cJSON_False()
+        @test typ("n") == C.cJSON_NULL()
+        @test typ("a") == C.cJSON_Array()
+        @test typ("o") == C.cJSON_Object()
+    end
+    raw = C.cJSON_CreateRaw("[1]")
+    @test item(raw).type_ & 0xff == C.cJSON_Raw()
+    C.cJSON_Delete(raw)
+
+    # Modifier bits: a string reference carries IsReference, and a const-key
+    # add (AddItemToObjectCS) carries StringIsConst.
+    obj = C.cJSON_CreateObject()
+    @test C.cJSON_AddItemToObjectCS(obj, "k", C.cJSON_CreateStringReference("lit")) != 0
+    child = C.cJSON_GetObjectItemCaseSensitive(obj, "k")
+    @test item(child).type_ & C.cJSON_IsReference() != 0
+    @test item(child).type_ & C.cJSON_StringIsConst() != 0
+    @test item(child).type_ & 0xff == C.cJSON_String()
+    C.cJSON_Delete(obj)
+
+    # Nesting limit: exactly CJSON_NESTING_LIMIT levels parse, one more fails.
+    lim = C.CJSON_NESTING_LIMIT()
+    ok = C.cJSON_Parse("["^lim * "]"^lim)
+    @test ok != C_NULL
+    C.cJSON_Delete(ok)
+    @test C.cJSON_Parse("["^(lim + 1) * "]"^(lim + 1)) == C_NULL
+
+    # Setters (cJSON.h:275-288).
+    n = C.cJSON_CreateNumber(1.0)
+    @test C.cJSON_SetIntValue(n, 42) == 42
+    @test item(n).valueint == 42
+    @test item(n).valuedouble == 42.0
+    @test C.cJSON_SetNumberValue(n, 2.5) == 2.5
+    @test numval(n) == 2.5
+    @test item(n).valueint == 2
+    C.cJSON_Delete(n)
+    # NULL object: both setters just return the number.
+    @test C.cJSON_SetIntValue(C_NULL, 9) == 9
+    @test C.cJSON_SetNumberValue(C_NULL, 3.25) == 3.25
+
+    b = C.cJSON_CreateTrue()
+    @test C.cJSON_SetBoolValue(b, 0) == C.cJSON_False()
+    @test C.cJSON_IsFalse(b) != 0
+    @test C.cJSON_SetBoolValue(b, 1) == C.cJSON_True()
+    @test C.cJSON_IsTrue(b) != 0
+    C.cJSON_Delete(b)
+    # Not a bool, or NULL: no change, returns cJSON_Invalid.
+    s = C.cJSON_CreateString("x")
+    @test C.cJSON_SetBoolValue(s, 1) == C.cJSON_Invalid()
+    @test C.cJSON_IsString(s) != 0
+    C.cJSON_Delete(s)
+    @test C.cJSON_SetBoolValue(C_NULL, 1) == C.cJSON_Invalid()
+end
+
 @testset "Numbers, escapes, unicode" begin
     withjson("""{"neg":-17,"exp":1e3,"frac":-2.25e-2,"zero":0,"big":1e300}""") do root
         g(k) = C.cJSON_GetObjectItemCaseSensitive(root, k)

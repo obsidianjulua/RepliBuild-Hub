@@ -538,8 +538,11 @@ backticks are left alone):
   money and is escaped, as is a `\$` before a digit, and a lone `\$NAME`.
 * **`***bold italic***`**, which the parser leaves as literal asterisks, is
   rewritten to `**_bold italic_**`, which it reads.
+* **An indented fence** that opens the text is moved to column 0 (see
+  `_dedent_fence`).
 """
 function _md_prep(text::AbstractString)
+    text = _dedent_fence(text)
     (occursin('$', text) || occursin("***", text) || occursin("___", text)) || return String(text)
     out = IOBuffer()
     fence = false
@@ -561,6 +564,32 @@ function _md_prep(text::AbstractString)
     return String(take!(out))
 end
 _escape_dollars(text) = _md_prep(text)
+
+"""
+    _dedent_fence(text) -> String
+
+A loose list item's code is an indented fence after a blank line:
+
+    1. **Title**
+       text
+
+       ```julia
+       # a comment
+       ```
+
+`_segment` cuts at that blank line, so the fence reaches `Markdown.parse` on its
+own, and the parser reads a fence only at column 0. Indented, its `# comment`
+lines became headings and the rest one inline-code span. When the first
+non-blank line is an indented fence, every line loses up to that many leading
+spaces, as CommonMark strips a fence's indentation from its contents. The code
+then draws as a block between the list items rather than inside one.
+"""
+function _dedent_fence(text::AbstractString)
+    m = match(r"^(?:[ \t]*\n)*( +)(?:`{3,}|~{3,})", text)
+    m === nothing && return String(text)
+    n = length(m.captures[1])
+    return join((replace(l, Regex("^ {1,$n}") => "") for l in split(text, '\n')), '\n')
+end
 
 function _prose_fixups(p::AbstractString)
     p = replace(p, r"\*\*\*(\S(?:[^*]*?\S)?)\*\*\*" => s"**_\1_**", r"___(\S(?:[^_]*?\S)?)___" => s"__*\1*__")

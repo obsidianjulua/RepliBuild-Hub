@@ -49,6 +49,97 @@ args = ["int"]
 ret = "int"
 args = ["int"]
 
+# ── Value macros ──
+# Added 2026-12-07 from lib/lz4.h, lz4hc.h and lz4frame.h at the pinned commit.
+# All of them are outside the *_STATIC_LINKING_ONLY blocks, so the shim sees
+# them without extra defines. LZ4_DISTANCE_MAX is static-only and is left out.
+
+# Version (lz4.h:131-140)
+
+[wrap.macros.LZ4_VERSION_MAJOR]
+ret = "int"
+
+[wrap.macros.LZ4_VERSION_MINOR]
+ret = "int"
+
+[wrap.macros.LZ4_VERSION_RELEASE]
+ret = "int"
+
+[wrap.macros.LZ4_VERSION_NUMBER]
+ret = "int"
+
+[wrap.macros.LZ4_VERSION_STRING]
+ret = "const char*"
+
+# Limits and the hash-table size this build was compiled with (lz4.h:158-214)
+
+[wrap.macros.LZ4_MAX_INPUT_SIZE]
+ret = "int"
+
+[wrap.macros.LZ4_MEMORY_USAGE]
+ret = "int"
+
+[wrap.macros.LZ4_MEMORY_USAGE_MIN]
+ret = "int"
+
+[wrap.macros.LZ4_MEMORY_USAGE_DEFAULT]
+ret = "int"
+
+[wrap.macros.LZ4_MEMORY_USAGE_MAX]
+ret = "int"
+
+# Sizes for caller-allocated stream states (lz4.h:729, :765; lz4hc.h:252)
+
+[wrap.macros.LZ4_STREAM_MINSIZE]
+ret = "size_t"
+
+[wrap.macros.LZ4_STREAMDECODE_MINSIZE]
+ret = "size_t"
+
+[wrap.macros.LZ4_STREAMHC_MINSIZE]
+ret = "size_t"
+
+# LZ4_compress_HC compression levels (lz4hc.h:47-50)
+
+[wrap.macros.LZ4HC_CLEVEL_MIN]
+ret = "int"
+
+[wrap.macros.LZ4HC_CLEVEL_DEFAULT]
+ret = "int"
+
+[wrap.macros.LZ4HC_CLEVEL_OPT_MIN]
+ret = "int"
+
+[wrap.macros.LZ4HC_CLEVEL_MAX]
+ret = "int"
+
+# Frame API. LZ4F_VERSION is the required version argument of LZ4F_createCompressionContext and LZ4F_createDecompressionContext (lz4frame.h:256-290, :402-403)
+
+[wrap.macros.LZ4F_VERSION]
+ret = "unsigned"
+
+[wrap.macros.LZ4F_MAGICNUMBER]
+ret = "unsigned"
+
+[wrap.macros.LZ4F_MAGIC_SKIPPABLE_START]
+ret = "unsigned"
+
+[wrap.macros.LZ4F_HEADER_SIZE_MIN]
+ret = "size_t"
+
+[wrap.macros.LZ4F_HEADER_SIZE_MAX]
+ret = "size_t"
+
+[wrap.macros.LZ4F_BLOCK_HEADER_SIZE]
+ret = "size_t"
+
+[wrap.macros.LZ4F_BLOCK_CHECKSUM_SIZE]
+ret = "size_t"
+
+[wrap.macros.LZ4F_CONTENT_CHECKSUM_SIZE]
+ret = "size_t"
+
+
 [types]
 strictness = "warn"
 allow_unknown_structs = true

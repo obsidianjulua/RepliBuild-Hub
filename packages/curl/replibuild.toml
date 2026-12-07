@@ -92,6 +92,242 @@ ret = "int"
 [wrap.macros.CURL_VERSION_ZSTD]
 ret = "int"
 
+# Added 2026-12-07 from include/curl/curl.h at the pinned commit. Types follow
+# what each value is passed as or returned through.
+
+# curl_global_init flags (curl.h:3018-3023)
+
+[wrap.macros.CURL_GLOBAL_SSL]
+ret = "long"
+
+[wrap.macros.CURL_GLOBAL_WIN32]
+ret = "long"
+
+[wrap.macros.CURL_GLOBAL_ALL]
+ret = "long"
+
+[wrap.macros.CURL_GLOBAL_NOTHING]
+ret = "long"
+
+[wrap.macros.CURL_GLOBAL_ACK_EINTR]
+ret = "long"
+
+# curl_easy_pause bitmask (int, :3257-3264)
+
+[wrap.macros.CURLPAUSE_RECV]
+ret = "int"
+
+[wrap.macros.CURLPAUSE_RECV_CONT]
+ret = "int"
+
+[wrap.macros.CURLPAUSE_SEND]
+ret = "int"
+
+[wrap.macros.CURLPAUSE_SEND_CONT]
+ret = "int"
+
+[wrap.macros.CURLPAUSE_ALL]
+ret = "int"
+
+[wrap.macros.CURLPAUSE_CONT]
+ret = "int"
+
+# Callback return values. Write and read callbacks return size_t (:277-281, :390-393); the seek and progress callbacks return int (:380-382, :234)
+
+[wrap.macros.CURL_WRITEFUNC_PAUSE]
+ret = "size_t"
+
+[wrap.macros.CURL_WRITEFUNC_ERROR]
+ret = "size_t"
+
+[wrap.macros.CURL_READFUNC_ABORT]
+ret = "size_t"
+
+[wrap.macros.CURL_READFUNC_PAUSE]
+ret = "size_t"
+
+[wrap.macros.CURL_SEEKFUNC_OK]
+ret = "int"
+
+[wrap.macros.CURL_SEEKFUNC_FAIL]
+ret = "int"
+
+[wrap.macros.CURL_SEEKFUNC_CANTSEEK]
+ret = "int"
+
+[wrap.macros.CURL_PROGRESSFUNC_CONTINUE]
+ret = "int"
+
+# Size limits (:255-272) and the length sentinel for curl_easy_escape and friends (:2423)
+
+[wrap.macros.CURL_MAX_READ_SIZE]
+ret = "size_t"
+
+[wrap.macros.CURL_MAX_WRITE_SIZE]
+ret = "size_t"
+
+[wrap.macros.CURL_MAX_HTTP_HEADER]
+ret = "size_t"
+
+[wrap.macros.CURL_ZERO_TERMINATED]
+ret = "size_t"
+
+# CURLOPT_HTTPAUTH / CURLOPT_PROXYAUTH bitmasks (:830-849; GSS aliases and the deprecated NTLM_WB left out)
+
+[wrap.macros.CURLAUTH_NONE]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_BASIC]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_DIGEST]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_NEGOTIATE]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_NTLM]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_DIGEST_IE]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_BEARER]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_AWS_SIGV4]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_ONLY]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_ANY]
+ret = "unsigned long"
+
+[wrap.macros.CURLAUTH_ANYSAFE]
+ret = "unsigned long"
+
+# CURLOPT_FOLLOWLOCATION values (:179-186)
+
+[wrap.macros.CURLFOLLOW_ALL]
+ret = "long"
+
+[wrap.macros.CURLFOLLOW_OBEYCODE]
+ret = "long"
+
+[wrap.macros.CURLFOLLOW_FIRSTONLY]
+ret = "long"
+
+# CURLOPT_SSL_OPTIONS bits (:940-964)
+
+[wrap.macros.CURLSSLOPT_ALLOW_BEAST]
+ret = "long"
+
+[wrap.macros.CURLSSLOPT_NO_REVOKE]
+ret = "long"
+
+[wrap.macros.CURLSSLOPT_NO_PARTIALCHAIN]
+ret = "long"
+
+[wrap.macros.CURLSSLOPT_REVOKE_BEST_EFFORT]
+ret = "long"
+
+[wrap.macros.CURLSSLOPT_NATIVE_CA]
+ret = "long"
+
+[wrap.macros.CURLSSLOPT_AUTO_CLIENT_CERT]
+ret = "long"
+
+[wrap.macros.CURLSSLOPT_EARLYDATA]
+ret = "long"
+
+# CURLOPT_IPRESOLVE (:2303-2306) and CURLOPT_HTTP_VERSION (:2312-2326) values
+
+[wrap.macros.CURL_IPRESOLVE_WHATEVER]
+ret = "long"
+
+[wrap.macros.CURL_IPRESOLVE_V4]
+ret = "long"
+
+[wrap.macros.CURL_IPRESOLVE_V6]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_NONE]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_1_0]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_1_1]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_2_0]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_2TLS]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_3]
+ret = "long"
+
+[wrap.macros.CURL_HTTP_VERSION_3ONLY]
+ret = "long"
+
+# CURLOPT_SSLVERSION values (:2368-2384)
+
+[wrap.macros.CURL_SSLVERSION_DEFAULT]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_TLSv1]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_TLSv1_0]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_TLSv1_1]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_TLSv1_2]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_TLSv1_3]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_MAX_DEFAULT]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_MAX_TLSv1_0]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_MAX_TLSv1_1]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_MAX_TLSv1_2]
+ret = "long"
+
+[wrap.macros.CURL_SSLVERSION_MAX_TLSv1_3]
+ret = "long"
+
+# CURLOPT_POSTREDIR bits (:2403-2407)
+
+[wrap.macros.CURL_REDIR_GET_ALL]
+ret = "long"
+
+[wrap.macros.CURL_REDIR_POST_301]
+ret = "long"
+
+[wrap.macros.CURL_REDIR_POST_302]
+ret = "long"
+
+[wrap.macros.CURL_REDIR_POST_303]
+ret = "long"
+
+[wrap.macros.CURL_REDIR_POST_ALL]
+ret = "long"
+
 # ── Owned char* returns ──
 # curl_easy_escape / unescape / maprintf / getenv allocate through curl's
 # allocator; the caller must curl_free. Without this the wrapper copies to

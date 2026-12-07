@@ -2,7 +2,12 @@
 # SQLite Hub package — integration test
 #
 # Tests the full RepliBuild pipeline for SQLite 3.53.4:
-#   clean → build → load wrapper → exercise API
+#   build → load wrapper → exercise API
+#
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only sqlite
 #
 # Usage:  julia --project=/path/to/RepliBuild.jl packages/sqlite/test.jl
 
@@ -17,7 +22,6 @@ const TOML_PATH = joinpath(PKG_DIR, "replibuild.toml")
 @testset "SQLite Hub Package" begin
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libsqlite.so") || endswith(lib, "libsqlite.dylib")

@@ -249,3 +249,15 @@ description = "wasm3 0.9.0 — a WebAssembly interpreter: load any .wasm, call i
 version = "0.9.0"
 language = "c"
 tags = ["webassembly", "wasm", "wasi", "interpreter", "embedded"]
+
+[rustlibm]
+description = "libm, the Rust port of MUSL's math library — a Rust crate wrapped as plain Rust (no extern \"C\"): 114 functions, Bessel/gamma/erf included"
+version = "0.2.8"
+language = "rust"
+tags = ["math", "rust", "special-functions"]
+
+[rustsemver]
+description = "semver, the Rust crate cargo's version rules come from — a Rust crate wrapped as plain Rust (no extern \"C\"): parsed versions are objects that own Rust memory, a failed parse is an exception"
+version = "1.0.28"
+language = "rust"
+tags = ["versions", "rust", "parsing"]

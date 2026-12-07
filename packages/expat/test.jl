@@ -1,9 +1,11 @@
 #!/usr/bin/env julia
-# expat Hub package — cold rebuild, then the deep verifier.
+# expat Hub package — build, then the deep verifier.
 #
-# REBUILDS: RepliBuild.clean deletes build/, julia/ and .replibuild_cache/
-# (including the vendored clone), then re-clones R_2_7_5 and rebuilds. Use
-# test_deep.jl alone to check an existing wrapper.
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only expat
+# Use test_deep.jl alone to check an existing wrapper.
 #
 # expat cannot be compiled from a bare checkout: every TU includes the cmake-
 # generated expat_config.h, which is harvested into config/ by harvest.jl.
@@ -27,7 +29,6 @@ const TOML_PATH = joinpath(PKG_DIR, "replibuild.toml")
     end
 
     @testset "build pipeline" begin
-        RepliBuild.clean(TOML_PATH)
         lib = RepliBuild.build(TOML_PATH)
         @test isfile(lib) && endswith(lib, "libexpat.so")
         @test filesize(lib) > 200_000

@@ -2,7 +2,12 @@
 # BLAKE3 Hub package — integration test
 #
 # Tests the full RepliBuild pipeline for BLAKE3 1.8.5 (portable-C build):
-#   clean → build → load wrapper → exercise API against the OFFICIAL test vectors
+#   build → load wrapper → exercise API against the OFFICIAL test vectors
+#
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only blake3
 #
 # The known-answer values below are lifted verbatim from the upstream
 # test_vectors/test_vectors.json at tag 1.8.5 (first 32 output bytes):
@@ -74,7 +79,6 @@ const VEC = Dict(
 # ── Build ─────────────────────────────────────────────────────────────────────
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libblake3.so") || endswith(lib, "libblake3.dylib")

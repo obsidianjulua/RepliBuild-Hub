@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- rss.xml a day later: post-1 retitled, posts/2 gone from the feed, post-5 new,
+     posts/3 and posts/4 unchanged. -->
+<rss version="2.0"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Café &amp; Bücher — ein Testfeed</title>
+    <link>https://example.org/</link>
+    <description>Entities and ünïcödé</description>
+    <item>
+      <title>Post five</title>
+      <link>https://example.org/posts/5</link>
+      <guid isPermaLink="false">post-5</guid>
+      <pubDate>Fri, 13 Jun 2003 10:00:00 GMT</pubDate>
+      <description>New today.</description>
+    </item>
+    <item>
+      <title>First post: naïve café (updated)</title>
+      <link>https://example.org/posts/1</link>
+      <guid isPermaLink="false">post-1</guid>
+      <pubDate>Tue, 10 Jun 2003 04:00:00 GMT</pubDate>
+      <description>Edited.</description>
+    </item>
+    <item>
+      <title>No guid, only a link</title>
+      <link>https://example.org/posts/3</link>
+      <dc:date>2003-06-12T08:00:00Z</dc:date>
+      <content:encoded><![CDATA[<div>Only <i>content:encoded</i>, no description. Ελληνικά.</div>]]></content:encoded>
+    </item>
+    <item>
+      <title>Permalink guid</title>
+      <guid>https://example.org/posts/4</guid>
+      <description>Plain text with a &#x1F600; and &#233;.</description>
+    </item>
+  </channel>
+</rss>

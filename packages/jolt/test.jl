@@ -1,9 +1,12 @@
 #!/usr/bin/env julia
-# jolt Hub package: cold rebuild
+# jolt Hub package: build and gates
 #
-# DESTRUCTIVE: clean() wipes build/, julia/ and the cache, but deps=false keeps
-# the jrouwe/JoltPhysics clone. Then build + wrap (about 14 minutes), the gates
-# below, and the deep test against the fresh wrapper.
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only jolt
+# build + wrap (about 14 minutes when nothing is built yet), the gates below,
+# and the deep test against the wrapper.
 #
 # Gates pin the package's WORKAROUND and check the two retired ones stay
 # retired. Each names its GENERATOR report.
@@ -21,7 +24,6 @@ const JULIA_DIR = joinpath(PKG_DIR, "julia")
 @testset "jolt Hub Package" begin
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH; deps=false)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libjolt.so")

@@ -1,9 +1,11 @@
 #!/usr/bin/env julia
-# msdfgen Hub package — cold rebuild, then the deep verifier.
+# msdfgen Hub package — build, then the deep verifier.
 #
-# REBUILDS: RepliBuild.clean deletes build/, julia/ and .replibuild_cache/
-# (including the vendored clone), then re-clones v1.13 and rebuilds the core
-# library. Use test_deep.jl alone to check an existing wrapper.
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only msdfgen
+# Use test_deep.jl alone to check an existing wrapper.
 #
 #   julia --project=<RepliBuild.jl> packages/msdfgen/test.jl
 
@@ -14,7 +16,6 @@ const PKG_DIR   = @__DIR__
 const TOML_PATH = joinpath(PKG_DIR, "replibuild.toml")
 
 @testset "msdfgen Hub package" begin
-    RepliBuild.clean(TOML_PATH)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib) && endswith(lib, "libmsdfgen.so")
     wrapper = RepliBuild.wrap(TOML_PATH)

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<a:feed xmlns:a="http://www.w3.org/2005/Atom" xmlns:x="urn:example:other">
+  <x:title>Wrong namespace</x:title>
+  <title>No namespace</title>
+  <a:title>Prefixed</a:title>
+  <a:entry>
+    <x:title>not this</x:title>
+    <a:title>Only entry</a:title>
+    <title>nor this</title>
+    <a:id>urn:x:1</a:id>
+    <a:link href="https://prefixed.example/1"/>
+    <a:updated>2020-01-01T00:00:00Z</a:updated>
+  </a:entry>
+</a:feed>

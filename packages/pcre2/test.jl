@@ -2,7 +2,12 @@
 # pcre2 Hub package — integration test
 #
 # Tests the full RepliBuild pipeline for PCRE2 10.45:
-#   clean → build → wrap → load wrapper → exercise API
+#   build → wrap → load wrapper → exercise API
+#
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only pcre2
 #
 # pcre2 is the Hub's first package unblocked by harvested cmake configure
 # output: config.h, the public pcre2.h and pcre2_chartables.c do not exist in a
@@ -49,7 +54,6 @@ const TOML_PATH = joinpath(PKG_DIR, "replibuild.toml")
 end
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libpcre2.so") || endswith(lib, "libpcre2.dylib")

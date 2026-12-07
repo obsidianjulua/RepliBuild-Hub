@@ -343,6 +343,38 @@ end
     @test esc("```\n***x***\n```") == "```\n***x***\n```"
 end
 
+@testset "a loose list item's indented fence is still code" begin
+    # A blank line between an item's text and its fence: the segmenter cuts
+    # there, and the fence is parsed alone, indented. Its comments were H1s.
+    reply = """
+    1. **No Template Parameters**
+       Julia structs have no `T`.
+
+       ```julia
+       # Java: new Object<T>()
+       # Julia: obj = Object(5, 3)
+       ```
+
+    2. **Value Semantics**
+
+       ```julia
+       obj2 = obj  # copies
+         nested = 1
+       ```
+    """
+    parsed = [Markdown.parse(LC._md_prep(s)).content for s in LC._segment(reply)]
+    codes = [x for c in parsed for x in c if x isa Markdown.Code]
+    @test [c.language for c in codes] == ["julia", "julia"]
+    @test codes[1].code == "# Java: new Object<T>()\n# Julia: obj = Object(5, 3)"
+    @test codes[2].code == "obj2 = obj  # copies\n  nested = 1"       # deeper indent kept
+    @test !any(x isa Markdown.Header for c in parsed for x in c)
+    @test [x.ordered for c in parsed for x in c if x isa Markdown.List] == [1, 2]
+    # A fence that is not the first line, or not indented, is left as it was.
+    @test LC._dedent_fence("- a\n  ```\n  x\n  ```\n") == "- a\n  ```\n  x\n  ```\n"
+    @test LC._dedent_fence("```\n  x\n```") == "```\n  x\n```"
+    @test LC._dedent_fence("\n  ~~~\n  x\n  ~~~\n") == "\n~~~\nx\n~~~\n"
+end
+
 @testset "markdown parsing and fallback" begin
     # A reply truncated at max_tokens is malformed by construction — an
     # unterminated fence must never cost us the generation.
@@ -2405,7 +2437,7 @@ else
                 # Go: the terminal's own `cd`, as typed.
                 GM.send_bytes!(t2, GM.cd_line(t2.kind, PLACES[1].dir))
                 until!(() -> (t2.cwd_t = 0; GM.term_cwd!(t2) == PLACES[1].dir); timeout = 30)
-                @test GM.term_where(t2) == "a sh shell in $(PLACES[1].dir)"
+                @test GM.term_where(t2) == "a sh shell"          # no folder: it poisons a small model
                 click!(:term_tab)                           # the first tab
                 @test app.term === first_
                 before = t2.bytes_in
@@ -2558,7 +2590,7 @@ else
                         app.state === :idle
                     end
                     sent = last(app.session.history[end-1])
-                    @test startswith(sent, "Here is my terminal (a sh shell in ") && endswith(sent, GM.ASK_DEFAULT)
+                    @test startswith(sent, "Here is my terminal (a sh shell; ") && endswith(sent, GM.ASK_DEFAULT)
                     @test startswith(Dict(GM.stats_text(app))["model"], "last ")
                     @test haskey(Dict(GM.stats_text(app)), "VRAM")     # the backend is up: the card's memory shows
                     # With text in the box, that is the question.
@@ -2798,7 +2830,7 @@ else
                     click!(:term_ask)
                     until!(() -> app.state === :idle; timeout = 60)
                     st = GM.typed_states(GM.buf_text(app.typed_state))[1]
-                    @test occursin("cannot access nope", st["terminal"]) && startswith(st["where"], "a sh shell in ")
+                    @test occursin("cannot access nope", st["terminal"]) && st["where"] == "a sh shell"
                     @test occursin("\"failed\"", GM.buf_text(app.typed_q)) && app.typed_err != ""   # the stand-in knows three ids
                     GM.close_terminal!(app)
                     # Unload: the daemon ends, and the chat side is back.

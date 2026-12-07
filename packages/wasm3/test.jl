@@ -1,9 +1,11 @@
 #!/usr/bin/env julia
-# wasm3 Hub package — cold rebuild
+# wasm3 Hub package — build and gates
 #
-# DESTRUCTIVE: clean() wipes build/, julia/ and the cache, but deps=false keeps
-# the wasm3 clone. Then build + wrap + gates, then the deep test against the
-# fresh wrapper.
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only wasm3
+# build + wrap + gates, then the deep test against the wrapper.
 #
 # Usage:  julia --project=/path/to/RepliBuild.jl packages/wasm3/test.jl
 
@@ -18,7 +20,6 @@ const JULIA_DIR = joinpath(PKG_DIR, "julia")
 @testset "wasm3 Hub Package" begin
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH; deps=false)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libwasm3.so")

@@ -238,8 +238,14 @@ end
 
     # An embedded NUL truncates the strlen path but not the raw path — proving
     # the two entry points really differ in how they measure the context.
+    # The strlen path is given the bytes as C would see them: a `String`
+    # holding a NUL is refused at a `const char*` (RepliBuild 4.6.0), so the
+    # truncation can no longer happen by accident.
     ctx_nul = "abc\0def"
-    hs = Ref(Blake3.blake3_hasher()); Blake3.blake3_hasher_init_derive_key(hs, ctx_nul)
+    @test_throws ArgumentError Blake3.blake3_hasher_init_derive_key(
+        Ref(Blake3.blake3_hasher()), ctx_nul)
+    ctx_bytes = UInt8[codeunits(ctx_nul); 0x00]
+    hs = Ref(Blake3.blake3_hasher()); Blake3.blake3_hasher_init_derive_key(hs, ctx_bytes)
     hr = Ref(Blake3.blake3_hasher())
     Blake3.blake3_hasher_init_derive_key_raw(hr, collect(codeunits(ctx_nul)), sizeof(ctx_nul))
     os = Vector{UInt8}(undef, 32); Blake3.blake3_hasher_finalize(hs, os, 32)

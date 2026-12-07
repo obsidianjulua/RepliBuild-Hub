@@ -122,6 +122,130 @@ ret = "unsigned"
 [wrap.macros.MDB_NOOVERWRITE]
 ret = "unsigned"
 
+
+# ── More mdb_env_open flags (lmdb.h:285-305) ──
+
+[wrap.macros.MDB_FIXEDMAP]
+ret = "unsigned"
+
+[wrap.macros.MDB_NOMETASYNC]
+ret = "unsigned"
+
+[wrap.macros.MDB_WRITEMAP]
+ret = "unsigned"
+
+[wrap.macros.MDB_MAPASYNC]
+ret = "unsigned"
+
+[wrap.macros.MDB_NOTLS]
+ret = "unsigned"
+
+[wrap.macros.MDB_NOLOCK]
+ret = "unsigned"
+
+[wrap.macros.MDB_NORDAHEAD]
+ret = "unsigned"
+
+[wrap.macros.MDB_NOMEMINIT]
+ret = "unsigned"
+
+# ── mdb_dbi_open flags (:312-323) ──
+
+[wrap.macros.MDB_REVERSEKEY]
+ret = "unsigned"
+
+[wrap.macros.MDB_DUPSORT]
+ret = "unsigned"
+
+[wrap.macros.MDB_INTEGERKEY]
+ret = "unsigned"
+
+[wrap.macros.MDB_DUPFIXED]
+ret = "unsigned"
+
+[wrap.macros.MDB_INTEGERDUP]
+ret = "unsigned"
+
+[wrap.macros.MDB_REVERSEDUP]
+ret = "unsigned"
+
+# ── mdb_put / mdb_cursor_put flags (:337-349) and mdb_env_copy2 (:358) ──
+
+[wrap.macros.MDB_NODUPDATA]
+ret = "unsigned"
+
+[wrap.macros.MDB_CURRENT]
+ret = "unsigned"
+
+[wrap.macros.MDB_RESERVE]
+ret = "unsigned"
+
+[wrap.macros.MDB_APPEND]
+ret = "unsigned"
+
+[wrap.macros.MDB_APPENDDUP]
+ret = "unsigned"
+
+[wrap.macros.MDB_MULTIPLE]
+ret = "unsigned"
+
+[wrap.macros.MDB_CP_COMPACT]
+ret = "unsigned"
+
+# ── Remaining result codes (:409-452) ──
+
+[wrap.macros.MDB_PAGE_NOTFOUND]
+ret = "int"
+
+[wrap.macros.MDB_CORRUPTED]
+ret = "int"
+
+[wrap.macros.MDB_PANIC]
+ret = "int"
+
+[wrap.macros.MDB_VERSION_MISMATCH]
+ret = "int"
+
+[wrap.macros.MDB_DBS_FULL]
+ret = "int"
+
+[wrap.macros.MDB_READERS_FULL]
+ret = "int"
+
+[wrap.macros.MDB_TLS_FULL]
+ret = "int"
+
+[wrap.macros.MDB_TXN_FULL]
+ret = "int"
+
+[wrap.macros.MDB_CURSOR_FULL]
+ret = "int"
+
+[wrap.macros.MDB_PAGE_FULL]
+ret = "int"
+
+[wrap.macros.MDB_MAP_RESIZED]
+ret = "int"
+
+[wrap.macros.MDB_INCOMPATIBLE]
+ret = "int"
+
+[wrap.macros.MDB_BAD_RSLOT]
+ret = "int"
+
+[wrap.macros.MDB_BAD_TXN]
+ret = "int"
+
+[wrap.macros.MDB_BAD_VALSIZE]
+ret = "int"
+
+[wrap.macros.MDB_BAD_DBI]
+ret = "int"
+
+[wrap.macros.MDB_LAST_ERRCODE]
+ret = "int"
+
+
 [types]
 strictness = "warn"
 allow_unknown_structs = true

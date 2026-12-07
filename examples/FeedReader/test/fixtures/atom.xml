@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+  <title type="text">Atom Example ✓</title>
+  <subtitle type="html">A &lt;em&gt;subtitle&lt;/em&gt; with markup</subtitle>
+  <link href="https://atom.example/feed.atom" rel="self"/>
+  <link href="https://atom.example/" rel="alternate" type="text/html"/>
+  <id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id>
+  <updated>2005-07-31T12:29:29Z</updated>
+  <author><name>Feed Author</name></author>
+  <entry>
+    <title type="html">Entry &lt;b&gt;one&lt;/b&gt; &amp;amp; more</title>
+    <link rel="alternate" href="https://atom.example/1"/>
+    <link rel="enclosure" href="https://atom.example/1.mp3"/>
+    <id>tag:atom.example,2005:1</id>
+    <updated>2005-07-31T12:29:29Z</updated>
+    <published>2003-12-13T08:29:29-04:00</published>
+    <author><name>Mark</name><email>mark@example.com</email></author>
+    <summary>Plain text summary: 5 &lt; 6 and “quotes”.</summary>
+  </entry>
+  <entry>
+    <title>Entry two — Ελληνικά</title>
+    <link href="https://atom.example/2"/>
+    <id>tag:atom.example,2005:2</id>
+    <updated>2005-08-01T00:00:00.123+02:00</updated>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml">
+        <p>First <b>para</b>graph.</p>
+        <p>Second, with 日本語.</p>
+      </div>
+    </content>
+  </entry>
+  <entry>
+    <title>Entry three</title>
+    <link rel="related" href="https://other.example/x"/>
+    <id>tag:atom.example,2005:3</id>
+    <updated>2005-08-02T10:00:00Z</updated>
+    <content type="html">&lt;p&gt;HTML content &lt;a href="x"&gt;link&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+</feed>

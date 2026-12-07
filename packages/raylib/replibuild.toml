@@ -146,6 +146,28 @@ TextFormat = [
     ["Cint", "Cint", "Cint"],
 ]
 
+# ── Owned char* returns ──
+# Each of these allocates its result and the header names the function that
+# releases it (raylib.h at this commit). Declared owned, the wrapper copies the
+# text into a Julia String and frees the C buffer; without this every call
+# leaked. The `_ptr` variants still return the raw pointer, which the caller
+# frees. Text* functions without "Alloc" in the name return a static buffer
+# and are NOT owned. The byte-array returns (LoadFileData, CompressData, …) are
+# `unsigned char *` data, not strings, and are not listed.
+#   char *LoadFileText(const char *fileName)                       :1132  UnloadFileText :1133
+#   char *EncodeDataBase64(const unsigned char*, int, int*)        :1180  "must be MemFree()"
+#   char *LoadUTF8(const int *codepoints, int length)              :1540  UnloadUTF8 :1541
+#   char *TextReplaceAlloc(const char*, const char*, const char*)  :1563  "must be MemFree()"
+#   char *TextReplaceBetweenAlloc(…)                                :1565  "must be MemFree()"
+#   char *TextInsertAlloc(const char*, const char*, int)           :1567  "must be MemFree()"
+[wrap.cstring_owned]
+LoadFileText = "UnloadFileText"
+EncodeDataBase64 = "MemFree"
+LoadUTF8 = "UnloadUTF8"
+TextReplaceAlloc = "MemFree"
+TextReplaceBetweenAlloc = "MemFree"
+TextInsertAlloc = "MemFree"
+
 [wrap.tier1]
 enable = false
 

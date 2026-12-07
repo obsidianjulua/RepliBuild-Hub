@@ -1,0 +1,30 @@
+# rustsemver: `semver`, the Rust crate that parses and compares semantic
+# versions the way cargo does (dtolnay/semver).
+#
+# A Rust crate, built as it is: nothing in it is `extern "C"`. It is the Hub's
+# Rust package for values Rust OWNS: a parsed `Version` holds heap memory, so
+# in Julia it is an object that frees it through Rust's own drop code when
+# Julia collects it, and a parse that fails is a thrown `RustError`.
+#
+#     S = RepliBuild.use("rustsemver")
+#     v = S.Version_parse("1.4.0-beta.2")
+#     (v.major, v.minor, v.patch)                                # (1, 4, 0)
+#     S.VersionReq_matches(S.VersionReq_parse(">=1.2, <2"), S.Version_parse("1.9.3"))   # true
+#
+# It needs a RepliBuild with the Rust front end, and `cargo` and `rustc` on
+# PATH. Nothing is written into the checkout.
+
+[project]
+name = "rustsemver"
+version = "1.0.28"
+root = "."
+
+[dependencies.semver]
+type = "git"
+url = "https://github.com/dtolnay/semver.git"
+tag = "1.0.28"
+commit = "7625c7aa3f0e8ba21e099d1765bcebcb72aa8816"
+
+[rust]
+dependency = "semver"
+opt_level = 3

@@ -228,7 +228,10 @@ end
         P.mpack_write_cstr(w, "blob")
         P.mpack_write_bin(w, blob, UInt32(length(blob)))
         P.mpack_write_cstr(w, "s")
-        P.mpack_write_str(w, withnul, UInt32(sizeof(withnul)))
+        # Bytes that travel with their length go as `codeunits`: a `String`
+        # holding a NUL is refused at a `const char*` (RepliBuild 4.6.0).
+        @test_throws ArgumentError P.mpack_write_str(w, withnul, UInt32(sizeof(withnul)))
+        P.mpack_write_str(w, codeunits(withnul), UInt32(sizeof(withnul)))
         P.mpack_finish_map(w)
     end
 

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Start FeedReader, optionally subscribing to feeds first:
+#
+#   feedreader                      # the window, on ~/.local/share/feedreader/feeds.db
+#   feedreader URL [URL...]         # subscribe to these, then open (refreshes them at start)
+#   feedreader -f [URL...]          # stay attached to this terminal (see output live)
+#
+# Detaches by default, like odelab: the shell returns at once and closing the
+# terminal does not close the window. Output goes to ~/.cache/feedreader/feedreader.log.
+# $FEEDREADER_DB picks another database. This GLFW is X11-only, so this needs
+# Xwayland's display (:1 on this machine) when $DISPLAY is unset.
+set -euo pipefail
+P="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export DISPLAY="${DISPLAY:-:1}"
+
+fg=0
+if [[ "${1:-}" == "-f" || "${1:-}" == "--foreground" ]]; then fg=1; shift; fi
+for u in "$@"; do
+    [[ "$u" =~ ^(https?|file):// ]] || { echo "feedreader: not a feed URL: $u" >&2; exit 1; }
+done
+
+for f in curl/Curl.jl expat/Expat.jl sqlite/Sqlite.jl gui/Imgui.jl gui/Glfw.jl; do
+    [[ -f "$P/lib/$f" ]] || { echo "feedreader: the wrappers are not vendored yet; run $P/vendor.sh first" >&2; exit 1; }
+done
+
+JULIA=$(command -v julia || echo "$HOME/.juliaup/bin/julia")
+code='using FeedReader; db = open_db(); foreach(u -> subscribe!(db, u), ARGS); FeedReader.run(; db); close(db)'
+cmd=("$JULIA" --project="$P" -e "$code" "$@")
+(( fg )) && exec "${cmd[@]}"
+
+log="${XDG_CACHE_HOME:-$HOME/.cache}/feedreader/feedreader.log"
+mkdir -p "$(dirname "$log")"
+setsid -f "${cmd[@]}" >"$log" 2>&1 </dev/null
+echo "feedreader: window starting; output in $log"

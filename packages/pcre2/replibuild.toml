@@ -161,6 +161,414 @@ ret = "uint32_t"
 [wrap.macros.PCRE2_CONFIG_VERSION]
 ret = "uint32_t"
 
+
+# Version (config/pcre2.h:44-45)
+
+[wrap.macros.PCRE2_MAJOR]
+ret = "int"
+
+[wrap.macros.PCRE2_MINOR]
+ret = "int"
+
+# More compile options (config/pcre2.h:106-145)
+
+[wrap.macros.PCRE2_NO_UTF_CHECK]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_ENDANCHORED]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_ALLOW_EMPTY_CLASS]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_ALT_BSUX]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_AUTO_CALLOUT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_DOLLAR_ENDONLY]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_DUPNAMES]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_FIRSTLINE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_MATCH_UNSET_BACKREF]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEVER_UCP]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEVER_UTF]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NO_AUTO_CAPTURE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NO_AUTO_POSSESS]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NO_DOTSTAR_ANCHOR]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NO_START_OPTIMIZE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_UNGREEDY]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEVER_BACKSLASH_C]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_ALT_CIRCUMFLEX]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_USE_OFFSET_LIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_EXTENDED_MORE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_LITERAL]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_MATCH_INVALID_UTF]
+ret = "uint32_t"
+
+# pcre2_jit_compile options (:170-172)
+
+[wrap.macros.PCRE2_JIT_COMPLETE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_JIT_PARTIAL_SOFT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_JIT_PARTIAL_HARD]
+ret = "uint32_t"
+
+# Match options (:182-199), including every pcre2_substitute option
+
+[wrap.macros.PCRE2_NOTBOL]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NOTEOL]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NOTEMPTY_ATSTART]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_PARTIAL_SOFT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_PARTIAL_HARD]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_DFA_RESTART]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_DFA_SHORTEST]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_GLOBAL]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_EXTENDED]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_UNSET_EMPTY]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_UNKNOWN_UNSET]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_OVERFLOW_LENGTH]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NO_JIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_COPY_MATCHED_SUBJECT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_LITERAL]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_MATCHED]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_SUBSTITUTE_REPLACEMENT_ONLY]
+ret = "uint32_t"
+
+# Newline conventions, for pcre2_set_newline (:216-221)
+
+[wrap.macros.PCRE2_NEWLINE_CR]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEWLINE_LF]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEWLINE_CRLF]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEWLINE_ANY]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEWLINE_ANYCRLF]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_NEWLINE_NUL]
+ret = "uint32_t"
+
+# Match-time errors (negative, :392-434). Compile errors (101+) come back as an errorcode for pcre2_get_error_message and are not listed; neither are the per-encoding UTF*_ERR codes or obsolete synonyms.
+
+[wrap.macros.PCRE2_ERROR_BADDATA]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADMAGIC]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADMODE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADOFFSET]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADOPTION]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADREPLACEMENT]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADUTFOFFSET]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_BADRESTART]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_RECURSE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_UCOND]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_UFUNC]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_UITEM]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_WSSIZE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_INTERNAL]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_JIT_BADOPTION]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_JIT_STACKLIMIT]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_MATCHLIMIT]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_NOMEMORY]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_NOSUBSTRING]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_NOUNIQUESUBSTRING]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_NULL]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_RECURSELOOP]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DEPTHLIMIT]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_UNAVAILABLE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_UNSET]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADOFFSETLIMIT]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADREPESCAPE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_REPMISSINGBRACE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADSUBSTITUTION]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADSUBSPATTERN]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_TOOMANYREPLACE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_BADSERIALIZEDDATA]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_HEAPLIMIT]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_CONVERT_SYNTAX]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_INTERNAL_DUPMATCH]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_DFA_UINVALID_UTF]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_INVALIDOFFSET]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_JIT_UNSUPPORTED]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_REPLACECASE]
+ret = "int"
+
+[wrap.macros.PCRE2_ERROR_TOOLARGEREPLACE]
+ret = "int"
+
+# pcre2_pattern_info selectors (:439-466; RECURSIONLIMIT is an obsolete synonym)
+
+[wrap.macros.PCRE2_INFO_ALLOPTIONS]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_ARGOPTIONS]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_BACKREFMAX]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_BSR]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_FIRSTCODEUNIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_FIRSTCODETYPE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_FIRSTBITMAP]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_HASCRORLF]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_JCHANGED]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_JITSIZE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_LASTCODEUNIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_LASTCODETYPE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_MATCHEMPTY]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_MATCHLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_MAXLOOKBEHIND]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_MINLENGTH]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_NAMECOUNT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_NAMEENTRYSIZE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_NAMETABLE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_NEWLINE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_DEPTHLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_SIZE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_HASBACKSLASHC]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_FRAMESIZE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_HEAPLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_INFO_EXTRAOPTIONS]
+ret = "uint32_t"
+
+# pcre2_config selectors (:470-486; obsolete ones left out)
+
+[wrap.macros.PCRE2_CONFIG_BSR]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_JIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_JITTARGET]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_LINKSIZE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_MATCHLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_NEWLINE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_PARENSLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_DEPTHLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_UNICODE]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_UNICODE_VERSION]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_HEAPLIMIT]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_NEVER_BACKSLASH_C]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_COMPILED_WIDTHS]
+ret = "uint32_t"
+
+[wrap.macros.PCRE2_CONFIG_TABLES_LENGTH]
+ret = "uint32_t"
+
+
 [types]
 strictness = "warn"
 allow_unknown_structs = true

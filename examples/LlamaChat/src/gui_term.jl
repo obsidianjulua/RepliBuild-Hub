@@ -525,10 +525,14 @@ function term_cwd!(t::Term, now::Float64 = time())
     return t.cwd
 end
 
-"""What a terminal is, in the words the model is given with its text."""
+"""
+What a terminal is, in the words the model is given with its text. No folder:
+a small model takes an incidental path as the topic (a cwd of `RepliBuild.jl`
+became "your RepliBuild.jl file"). The status line shows the folder to you.
+"""
 term_where(t::Term) =
-    string(t.kind === :julia ? "a Julia REPL" : t.kind === :shell ? "a $(basename(first(t.cmd.exec))) shell" :
-           "`$(basename(first(t.cmd.exec)))`", " in ", term_cwd!(t))
+    t.kind === :julia ? "a Julia REPL" : t.kind === :shell ? "a $(basename(first(t.cmd.exec))) shell" :
+    "`$(basename(first(t.cmd.exec)))`"
 
 """One popup row per place and kind; `f(place, kind)` runs for the one picked."""
 function place_rows!(f, app, kinds)

@@ -1,10 +1,12 @@
 #!/usr/bin/env julia
-# boostmath Hub package — cold rebuild
+# boostmath Hub package — build and canary
 #
-# DESTRUCTIVE: clean() wipes build/, julia/ and the cache, but deps=false keeps
-# the boostorg/math clone (341 MB, ~5 min to fetch). Then build + wrap + a canary.
-# Behavioral coverage lives in test_deep.jl — do not use this file to ask
-# "does the wrapper work".
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only boostmath
+# build + wrap + a canary. Behavioral coverage lives in test_deep.jl — do not
+# use this file to ask "does the wrapper work".
 #
 # Usage:  julia --project=/path/to/RepliBuild.jl packages/boostmath/test.jl
 
@@ -18,7 +20,6 @@ const JULIA_DIR = joinpath(PKG_DIR, "julia")
 @testset "boostmath Hub Package" begin
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH; deps=false)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libboostmath.so")

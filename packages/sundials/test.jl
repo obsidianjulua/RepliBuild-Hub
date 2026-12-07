@@ -3,7 +3,12 @@
 #
 # Tests the full RepliBuild pipeline for SUNDIALS 7.9.0 (CVODE, ARKODE, IDA and
 # KINSOL; serial):
-#   clean → build → load wrapper → exercise API
+#   build → load wrapper → exercise API
+#
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only sundials
 #
 # Usage:  julia --project=/path/to/RepliBuild.jl packages/sundials/test.jl
 #
@@ -36,14 +41,8 @@ const TOML_PATH = joinpath(PKG_DIR, "replibuild.toml")
 # ── Build ────────────────────────────────────────────────────────────────────
 
 @testset "Build pipeline" begin
-    # deps=false keeps .replibuild_cache/deps/ (the SUNDIALS clone and its pin
-    # marker) and clears everything else, so the build below is a cold one
-    # without a fresh clone. A bare clean() deletes the clone too, turning every
-    # run into a network fetch (same choice as packages/jolt and bullet3).
-    deps_dir = joinpath(PKG_DIR, ".replibuild_cache", "deps")
-    had_clone = isdir(deps_dir)
-    RepliBuild.clean(TOML_PATH; deps = false)
-    had_clone && @test isdir(deps_dir)
+    # No clean: a test script never cleans and never pulls. `build` compiles
+    # only what is missing or changed.
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libsundials.so") || endswith(lib, "libsundials.dylib")

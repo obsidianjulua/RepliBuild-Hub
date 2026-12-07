@@ -1,9 +1,12 @@
 #!/usr/bin/env julia
-# bullet3 Hub package — cold rebuild
+# bullet3 Hub package — build and gates
 #
-# DESTRUCTIVE: clean() wipes build/, julia/ and the cache, but deps=false keeps
-# the bulletphysics/bullet3 clone (~460 MB). Then build + wrap + the gates the
-# hub-wrap recipe asks for, then the deep test against the fresh wrapper.
+# Never cleans and never pulls: `build` compiles only what is missing or has
+# changed, and sources are fetched only when the recipe's pin is new. To
+# rebuild from cold, keeping the sources, run RepliBuild's sweep tool:
+#   julia --project=<RepliBuild.jl> test/tools/hub_sweep.jl <hub> --only bullet3
+# build + wrap + the gates the hub-wrap recipe asks for, then the deep test
+# against the wrapper.
 #
 # Usage:  julia --project=/path/to/RepliBuild.jl packages/bullet3/test.jl
 
@@ -18,7 +21,6 @@ const JULIA_DIR = joinpath(PKG_DIR, "julia")
 @testset "bullet3 Hub Package" begin
 
 @testset "Build pipeline" begin
-    RepliBuild.clean(TOML_PATH; deps=false)
     lib = RepliBuild.build(TOML_PATH)
     @test isfile(lib)
     @test endswith(lib, "libbullet3.so")
