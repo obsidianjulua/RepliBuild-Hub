@@ -261,3 +261,9 @@ description = "semver, the Rust crate cargo's version rules come from — a Rust
 version = "1.0.28"
 language = "rust"
 tags = ["versions", "rust", "parsing"]
+
+[daqhats]
+description = "Measurement Computing MCC DAQ HAT library for the Raspberry Pi (MCC 118, 128, 134, 152, 172), libgpiod 2 compiled in"
+version = "1.5.0.1"
+language = "c"
+tags = ["daq", "hardware", "raspberry-pi", "gpio"]

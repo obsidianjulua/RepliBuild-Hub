@@ -1,0 +1,80 @@
+[project]
+name = "daqhats"
+version = "1.5.0.1"
+root = "."
+
+# Measurement Computing's C library for the MCC DAQ HATs (MCC 118, 128, 134,
+# 152, 172) on a Raspberry Pi. MIT.
+#
+# Upstream's lib/makefile builds util.c, mcc118.c, mcc128.c, mcc134*.c,
+# mcc152*.c, mcc172.c, nist.c, cJSON.c and ONE of gpio.c (libgpiod 1) or
+# gpio_v2.c (libgpiod 2), chosen by pkg-config. This recipe builds the v2
+# file and compiles libgpiod 2 itself from source beside it (second
+# dependency below), so the library needs no libgpiod on the machine.
+#
+# The calls talk to the HATs over SPI (/dev/spidev0.*) and to the Pi's GPIO
+# chip. On a machine with no HATs, hat_list() finds none and every
+# address-taking call returns RESULT_INVALID_DEVICE or RESULT_COMMS_FAILURE.
+# The library's own constructor (util.c's init) opens the GPIO chip at load,
+# as upstream's does: on a machine where /dev/gpiochip0 is root-only it prints
+# "gpio_init: could not open gpiochip" and goes on.
+[dependencies.daqhats]
+type = "git"
+url = "https://github.com/mccdaq/daqhats.git"
+tag = "v1.5.0.1"
+commit = "dc66583068372d95c87261eec8c6f9c2fd3c78bd"
+exclude = [
+    "examples/",   # one main() per program
+    "tools/",      # daqhats_read_eeproms, firmware updaters: main()s
+    "daqhats/",    # the Python package
+    "docsource/",
+    "lib/gpio.c",  # libgpiod 1 backend; gpio_v2.c is built
+]
+
+# libgpiod 2 (LGPL-2.1-or-later), lib/ only: the C library daqhats calls.
+# Upstream builds it with meson; its only generated inputs are the two
+# version strings below (meson.build's add_project_arguments).
+[dependencies.libgpiod]
+type = "git"
+url = "https://github.com/brgl/libgpiod.git"
+tag = "v2.3.2"
+commit = "3435867dd1469c8058924267b4f869058d3c4e52"
+exclude = ["bindings/", "dbus/", "tools/", "contrib/", "examples/", "tests/", "man/", "docs/"]
+
+[compile]
+flags = ["-O2", "-fPIC", "-D_GNU_SOURCE"]
+include_dirs = [
+    ".replibuild_cache/deps/daqhats/include",
+    ".replibuild_cache/deps/libgpiod/include",
+]
+
+[compile.defines]
+GPIOD_VERSION_STR = "\"2.3.2\""
+GPIOD_API_VERSION_STR = "\"2.2.1\""
+# lib/makefile passes it; it gates nothing in lib/.
+ENABLE_LOCALES = "Off"
+
+[link]
+enable_lto = false
+optimization_level = "2"
+link_libraries = ["m", "pthread"]
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "c"
+shim_headers = ["daqhats.h"]
+# The API is daqhats.h. Upstream's libdaqhats.so also exports what it uses
+# internally, and so does this one: the compiled-in libgpiod, the vendored
+# cJSON, the GPIO backend, the `_`-prefixed helpers, and init/fini, the
+# library's own constructor and destructor (util.c), which the loader runs.
+exclude_symbols = ["gpiod_*", "cJSON_*", "gpio_*", "_*", "init", "fini"]
+
+[types]
+strictness = "warn"
+allow_unknown_structs = true
+allow_function_pointers = true
+
+[cache]
+enabled = true
