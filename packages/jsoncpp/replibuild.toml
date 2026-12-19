@@ -1,0 +1,79 @@
+[project]
+name = "jsoncpp"
+version = "1.9.8"
+root = "."
+
+# JsonCpp = the C++ JSON library under src/lib_json (three translation units:
+# json_reader.cpp, json_value.cpp, json_writer.cpp; json_valueiterator.inl is
+# included by json_value.cpp). Its API is Json::Value plus the reader and
+# writer classes, and nearly all of it crosses as std::string
+# (Json::String = std::string unless JSONCPP_USE_SECURE_MEMORY is set, which
+# this recipe does not set) and std::vector<std::string> (Value::Members).
+#
+# Admission-gate notes:
+#   * No configure step that generates anything the library compiles: cmake's
+#     configure writes only `version` and pkg-config/cmake package files.
+#   * One flag set: upstream's shared target compiles all three sources with
+#     the same command (checked against its compile_commands.json at this
+#     commit, -DBUILD_SHARED_LIBS=ON).
+#   * The rest of the tree is the test runner, the unit tests and the fuzzer
+#     under src/, and examples. `example/` and `test/` are skipped by default;
+#     the two folders under src/ are not.
+[dependencies.jsoncpp]
+type = "git"
+url = "https://github.com/open-source-parsers/jsoncpp.git"
+tag = "1.9.8"
+commit = "8519b8381f3c741ad1421f88237b1deda0b11412"
+exclude = [
+    "src/jsontestrunner/",   # jsontestrunner_exe: has a main()
+    "src/test_lib_json/",    # jsoncpp_test and the fuzzer: main() and LLVMFuzzerTestOneInput
+]
+
+[compile]
+# Defines are upstream's for the shared target, from its compile_commands.json:
+#   JSON_DLL_BUILD — target_compile_definitions(jsoncpp_lib PRIVATE ...); it
+#     makes JSON_API `visibility("default")`.
+#   NDEBUG — upstream defaults CMAKE_BUILD_TYPE to Release.
+# (jsoncpp_lib_EXPORTS, cmake's automatic define, is read by nothing in the
+# tree and is left out.)
+# -std=c++17: upstream asks for cxx_std_11 and gets the compiler's default,
+# which is C++17 for clang; stated so the API does not move with the
+# compiler. Under C++17 value.h declares its std::string_view overloads
+# (JSONCPP_HAS_STRING_VIEW).
+flags = ["-O2", "-fPIC", "-std=c++17", "-DJSON_DLL_BUILD", "-DNDEBUG"]
+parallel = true
+# Nearly every method crosses a std::string, a Json::Value or a C++
+# exception, so it is called through a thunk. JIT-compiling them took 11 s at
+# the wrapper's first load; compiled ahead of time by `wrap` into
+# libjsoncpp_thunks.so, load is a dlopen.
+aot_thunks = true
+
+# Not set, because the wrapper does not need them:
+#   -fstandalone-debug — every public class (Value, Reader, CharReaderBuilder,
+#     StreamWriterBuilder, Features, the writers) has its constructors in the
+#     library's own .cpp files, so plain -g describes it; the forced unit's
+#     inline constructors and default-argument entry points are built without
+#     it.
+#   [types] templates — Value::Members (std::vector<std::string>) already
+#     arrives as a Julia Vector{String}; no container needs a create_std_*.
+#   [types] instantiate — the API is not templated; Value::as<T>() and
+#     is<T>() are header aliases of asInt()/isInt() and friends, which are
+#     wrapped.
+
+[link]
+enable_lto = false
+optimization_level = "2"
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "cpp"
+
+[types]
+strictness = "warn"
+allow_unknown_structs = true
+allow_function_pointers = true
+
+[cache]
+enabled = true

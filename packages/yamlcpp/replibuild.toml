@@ -1,0 +1,134 @@
+[project]
+name = "yamlcpp"
+version = "0.9.0"
+root = "."
+
+# yaml-cpp = the C++ YAML 1.2 parser and emitter. Chosen for the Hub BECAUSE
+# its API is the shapes the engine finds hardest: YAML::Node is a pimpl value
+# class (std::string + std::shared_ptr<memory_holder> + node*) returned by
+# value everywhere, almost all of its API is inline in a header SEPARATE from
+# the one that declares the class (node/node.h declares, node/impl.h defines),
+# conversions are member function templates (Node::as<T>(), operator[]<Key>,
+# push_back<T>), parsing and emitting go through std::istream / std::ostream,
+# errors are an exception hierarchy carrying a Mark (line/column), iteration
+# hands out detail::iterator_value, which derives from both Node and
+# std::pair<Node, Node>, and the Emitter is driven by free inline
+# `Emitter& operator<<(Emitter&, T)` overloads beside operator<< templates.
+# What does not wrap is recorded in FINDINGS.md and the GENERATOR-*.md files
+# beside this recipe; nothing here is bent around an engine gap.
+#
+# Admission-gate notes:
+#   * No configure step generates anything the library compiles: cmake writes
+#     only yaml-cpp-config.cmake, the pkg-config file and an uninstall script.
+#   * One flag set: upstream's shared target compiles src/*.cpp and (with
+#     YAML_CPP_BUILD_CONTRIB, ON by default) src/contrib/*.cpp with the same
+#     command: 32 sources.
+#   * The rest of the tree: test/ (bundles googletest; skipped by default),
+#     docs/ (skipped by default) and util/ (three tools with a main()).
+[dependencies.yamlcpp]
+type = "git"
+url = "https://github.com/jbeder/yaml-cpp.git"
+tag = "yaml-cpp-0.9.0"                                  # lightweight tag
+commit = "56e3bb550c91fd7005566f19c079cb7a503223cf"
+exclude = [
+    "util/",                 # yaml-cpp-sandbox / -parse / -read: each has a main()
+]
+
+[compile]
+# Defines are upstream's for the shared target:
+#   yaml_cpp_EXPORTS — cmake's automatic define for the shared target. dll.h
+#     reads it, and on ELF makes YAML_CPP_API visibility("default") with or
+#     without it; kept so the build matches upstream's command.
+#   (YAML_CPP_STATIC_DEFINE is upstream's for the STATIC build only;
+#    YAML_CPP_NO_CONTRIB is not set, contrib is compiled as upstream does.)
+# -std=c++17: upstream asks for CXX_STANDARD 11 unless the project sets one.
+# Stated so the API does not move with the compiler, and because under C++17
+# emitter.h and convert.h declare their std::string_view overloads; C++11
+# would wrap a smaller API than the one a C++17 user of the release sees.
+flags = ["-O2", "-fPIC", "-std=c++17", "-Dyaml_cpp_EXPORTS"]
+parallel = true
+# Nearly every function crosses a Node by value, a std::string or a C++
+# exception, so it is called through a thunk: compiled ahead of time.
+aot_thunks = true
+
+[link]
+enable_lto = false
+optimization_level = "2"
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "cpp"
+# The library's umbrella header. Needed by `[types] instantiate` (its
+# headers come from shim_headers), and it is also what the forced unit and
+# the ownership unit include first. Without it, both units include only the
+# header that DECLARES YAML::Node (node/node.h), whose inline members are
+# defined in node/impl.h: the first build of this recipe, without the line,
+# bound none of Node's members and dropped the ownership unit on
+# `undefined symbol: _ZN4YAML4NodeD1Ev` (GENERATOR-inline-defs-in-other-header.md).
+shim_headers = ["yaml-cpp/yaml.h"]
+
+[types]
+strictness = "warn"
+allow_unknown_structs = true
+allow_function_pointers = true
+# Member function templates are compiled only for the type arguments somebody
+# uses, and nothing in the library uses these: the conversions a caller
+# needs, named as C++ declares them.
+#
+# Restored 2026-12-13 (RepliBuild.jl f08cb03e), each left out on 2026-12-11
+# only because the build refused it:
+#   * every entry whose function type names a std::string: refused as "is a
+#     virtual member function" (packages/nlohmannjson/GENERATOR-instantiate-abi-tag.md,
+#     fixed in ebbfda6b);
+#   * the non-template `Emitter& operator<<(Emitter&, T)` overloads: refused
+#     as "no overload ... takes exactly (...)", because stlemitter.h's
+#     operator<< templates share the name
+#     (packages/eigen/GENERATOR-instantiate-overload-with-template.md, fixed
+#     in 94cb5a33).
+instantiate = [
+    "YAML::Node::as<int>() const",
+    "YAML::Node::as<double>() const",
+    "YAML::Node::as<bool>() const",
+    "YAML::Node::as<std::vector<int>>() const",
+    "YAML::Node::as<int, int>(const int&) const",
+    "YAML::Node::operator[]<int>(const int&)",
+    "YAML::Node::operator[]<int>(const int&) const",
+    "YAML::Node::push_back<int>(const int&)",
+    "YAML::Node::push_back<double>(const double&)",
+    "YAML::Node::operator=<int>(const int&)",
+    "YAML::Node::operator=<double>(const double&)",
+    "YAML::Node::as<std::string>() const",
+    "YAML::Node::as<std::map<std::string, int>>() const",
+    "YAML::Node::as<std::string, std::string>(const std::string&) const",
+    "YAML::Node::operator[]<std::string>(const std::string&)",
+    "YAML::Node::operator[]<std::string>(const std::string&) const",
+    "YAML::Node::push_back<std::string>(const std::string&)",
+    "YAML::Node::operator=<std::string>(const std::string&)",
+    "YAML::Node::remove<std::string>(const std::string&)",
+    "YAML::operator<<(YAML::Emitter&, int)",
+    "YAML::operator<<(YAML::Emitter&, double)",
+    "YAML::operator<<(YAML::Emitter&, bool)",
+    "YAML::operator<<(YAML::Emitter&, const char*)",
+    "YAML::operator<<(YAML::Emitter&, const std::string&)",
+    "YAML::operator<<(YAML::Emitter&, YAML::EMITTER_MANIP)",
+    # Iteration. YAML::iterator is iterator_base<iterator_value>, a class
+    # template listed in `templates` below; Node::begin()/end() return it by
+    # value. Its member templates != and == are not instantiated with the
+    # class, so they are named here.
+    "YAML::detail::iterator_base<YAML::detail::iterator_value>::operator!=<YAML::detail::iterator_value>(const YAML::detail::iterator_base<YAML::detail::iterator_value>&) const",
+    "YAML::detail::iterator_base<YAML::detail::iterator_value>::operator==<YAML::detail::iterator_value>(const YAML::detail::iterator_base<YAML::detail::iterator_value>&) const",
+]
+# What the build's own message asks for ("a member of a class template's
+# specialization (list the specialization in [types] templates to
+# instantiate its members)"). Restored 2026-12-13: on 2026-12-11 it killed
+# every Tier 2 function (`redefinition of symbol named
+# '_ZN4YAML6detail13iterator_baseINS0_14iterator_valueEED2Ev'`,
+# packages/concurrencpp/GENERATOR-template-destructor-thunk-twice.md, fixed
+# in aabc55ff), so ++ and * were named in `instantiate` instead.
+template_headers = ["yaml-cpp/yaml.h"]
+templates = ["YAML::detail::iterator_base<YAML::detail::iterator_value>"]
+
+[cache]
+enabled = true

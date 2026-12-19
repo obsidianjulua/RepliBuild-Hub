@@ -1,0 +1,224 @@
+[project]
+name = "eigen"
+version = "5.0.1"
+root = "."
+
+# Eigen = the C++ template library for dense linear algebra, header-only
+# (Eigen/Core, Eigen/Dense and the Eigen/src/* fragments behind them). There is
+# no library until something instantiates it, so this recipe IS the library:
+# `[types]` below chooses the surface a user would reach for (MatrixXd,
+# VectorXd, Matrix3d/Vector3d, Matrix4f/Vector4d, the five everyday
+# decompositions plus EigenSolver for complex eigenvalues) and the build
+# compiles exactly that.
+#
+# Chosen to break the pipeline (John, 2026-12-11): expression templates, CRTP
+# bases, over-aligned fixed-size types. What does not wrap is recorded in
+# FINDINGS.md and the GENERATOR-*.md reports beside this file. Nothing here is
+# bent around an engine gap.
+#
+# Admission-gate notes:
+#   * No configure, no generator: the headers are in git under Eigen/.
+#   * One flag set, trivially: the only translation units are the ones
+#     RepliBuild generates (templates, records, instantiate, forced ctors,
+#     ownership). Every upstream .cpp is a test, benchmark, demo, doc snippet,
+#     the BLAS/LAPACK front ends or unsupported/, all excluded below.
+#   * License MPL-2.0 (file-level copyleft on Eigen's own files; nothing here
+#     modifies them).
+[dependencies.eigen]
+type = "git"
+url = "https://gitlab.com/libeigen/eigen.git"
+tag = "5.0.1"
+commit = "bc3b39870ecb690a623a3f49149a358b95c5781d"   # lightweight tag: the tag ref is the commit
+# test/, doc/ and the like are skipped by the walker already. The rest hold
+# .cpp files that are not the template library (77 bench, 23 blas, 6 lapack,
+# 8 demos, 57 failtest, 1 scripts, 137 unsupported, at this commit).
+exclude = ["bench/", "blas/", "demos/", "failtest/", "lapack/", "scripts/", "unsupported/"]
+
+[compile]
+# -mavx: makes Matrix4f, Vector4d and Matrix2d 32-byte aligned
+#   (EIGEN_MAX_STATIC_ALIGN_BYTES=32) and vectorized with 256-bit packets, the
+#   setting a user on this machine would build with. Without it they are
+#   16-aligned (SSE2). The .so then needs an AVX CPU.
+# -DNDEBUG: Eigen's assertions (eigen_assert = assert) are off, as in any
+#   release build. With them on, a wrong index aborts the Julia process.
+# -fno-use-ctor-homing: Eigen's classes are header-only value types whose
+#   constructors are inline. Under constructor homing their DWARF is a
+#   declaration only. Cheaper than -fstandalone-debug.
+flags = ["-O2", "-fPIC", "-std=c++17", "-mavx", "-DNDEBUG", "-Xclang", "-fno-use-ctor-homing"]
+parallel = true
+# Tier 2 thunks for nearly every call (references, records by value, the
+# CRTP `this`). Compiled ahead of time by `wrap` into libeigen_thunks.so.
+aot_thunks = true
+
+[link]
+enable_lto = false
+optimization_level = "2"
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "cpp"
+# The umbrella header. Every Eigen class is declared in an Eigen/src/* fragment
+# that refuses to compile on its own (InternalHeaderCheck.h). The forced
+# inline-constructor unit and the ownership unit include `shim_headers` first
+# and the class's own header after it. Without this line both fail for every
+# Eigen class: no Vector3d(x, y, z), and a MatrixXd returned by value came back
+# as bytes nothing ends ("does not compile: use of undeclared identifier
+# 'Eigen'"). With it, 1,731 inline constructors are defined and the 26
+# by-value types get their ownership facts.
+shim_headers = ["Eigen/Dense"]
+
+[types]
+strictness = "warn"
+allow_unknown_structs = true
+allow_function_pointers = true
+template_headers = ["Eigen/Dense"]
+# Class templates whose every member compiles for these arguments: written as
+# `template class X;`. Eigen::Matrix<...> cannot be listed here: its
+# Matrix(x, y, z) and Matrix(x, y, z, w) constructors static_assert on the
+# size, and an explicit instantiation instantiates them
+# (GENERATOR-class-template-member-static-assert.md). The matrices are
+# `records` plus `instantiate` instead.
+templates = [
+    "Eigen::LLT<Eigen::Matrix<double,-1,-1>>",
+    "Eigen::PartialPivLU<Eigen::Matrix<double,-1,-1>>",
+    "Eigen::HouseholderQR<Eigen::Matrix<double,-1,-1>>",
+    "Eigen::SelfAdjointEigenSolver<Eigen::Matrix<double,-1,-1>>",
+    "Eigen::JacobiSVD<Eigen::Matrix<double,-1,-1>>",
+    "Eigen::EigenSolver<Eigen::Matrix<double,-1,-1>>",
+]
+# The value types a user holds. `records` puts each class's definition in the
+# DWARF, and the forced unit then defines its inline constructors (Vector3d(x,
+# y, z), Map(ptr, rows, cols, stride), ...). Spelled as C++ writes them.
+# Until 2026-12-13 the build warned that the four Map/Ref entries "still have
+# no definition", which was false: it compared `>>` with DWARF's `> >`
+# (packages/boostmultiprecision/GENERATOR-records-typedef-warning.md, fixed in
+# RepliBuild.jl a1c43165).
+records = [
+    "Eigen::Matrix<double, -1, -1, 0, -1, -1>",
+    "Eigen::Matrix<double, -1, 1, 0, -1, 1>",
+    "Eigen::Matrix<double, 3, 3, 0, 3, 3>",
+    "Eigen::Matrix<double, 3, 1, 0, 3, 1>",
+    "Eigen::Matrix<double, 4, 1, 0, 4, 1>",
+    "Eigen::Matrix<float, 4, 4, 0, 4, 4>",
+    "Eigen::Map<Eigen::Matrix<double, -1, -1, 0, -1, -1>, 0, Eigen::Stride<0, 0>>",
+    "Eigen::Map<const Eigen::Matrix<double, -1, 1, 0, -1, 1>, 0, Eigen::Stride<0, 0>>",
+    "Eigen::Ref<const Eigen::Matrix<double, -1, -1, 0, -1, -1>, 0, Eigen::OuterStride<-1>>",
+    "Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1>, 0, Eigen::OuterStride<-1>>",
+]
+# Member functions of class template instances, member templates and
+# operators: compiled only where something names them. One line per function a
+# user would call, with its parameter list where the name is overloaded.
+instantiate = [
+    # Dynamic matrix (MatrixXd): its storage API is inherited through the CRTP bases
+    # PlainObjectBase, DenseCoeffsBase<_, WriteAccessors = 1>, DenseBase and MatrixBase,
+    # so each entry names the base instantiated on the matrix.
+    "Eigen::PlainObjectBase<Eigen::MatrixXd>::resize(Eigen::Index, Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::MatrixXd>::rows",
+    "Eigen::PlainObjectBase<Eigen::MatrixXd>::cols",
+    "Eigen::PlainObjectBase<Eigen::MatrixXd>::coeffRef(Eigen::Index, Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::MatrixXd>::coeff(Eigen::Index, Eigen::Index) const",
+    "Eigen::PlainObjectBase<Eigen::MatrixXd>::data()",
+    "Eigen::DenseCoeffsBase<Eigen::MatrixXd, 1>::operator()(Eigen::Index, Eigen::Index)",
+    "Eigen::DenseBase<Eigen::MatrixXd>::setZero()",
+    "Eigen::DenseBase<Eigen::MatrixXd>::setRandom()",
+    "Eigen::MatrixBase<Eigen::MatrixXd>::setIdentity()",
+    "Eigen::DenseBase<Eigen::MatrixXd>::sum() const",
+    "Eigen::MatrixBase<Eigen::MatrixXd>::norm() const",
+    "Eigen::MatrixBase<Eigen::MatrixXd>::trace() const",
+    "Eigen::MatrixBase<Eigen::MatrixXd>::determinant() const",
+
+    # VectorXd
+    "Eigen::PlainObjectBase<Eigen::VectorXd>::resize(Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::VectorXd>::rows",
+    "Eigen::PlainObjectBase<Eigen::VectorXd>::coeffRef(Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::VectorXd>::coeff(Eigen::Index) const",
+    "Eigen::PlainObjectBase<Eigen::VectorXd>::data()",
+    "Eigen::MatrixBase<Eigen::VectorXd>::dot<Eigen::VectorXd>(const Eigen::MatrixBase<Eigen::VectorXd>&) const",
+    "Eigen::MatrixBase<Eigen::VectorXd>::norm() const",
+
+    # Expression templates: operator+, operator* and transpose() return lazy
+    # CwiseBinaryOp / Product / Transpose objects, and DenseBase<Xpr>::eval() is what
+    # makes a matrix of one (returned by value, owned by Julia). operator= from a
+    # Product is the other way in.
+    "Eigen::MatrixBase<Eigen::MatrixXd>::operator+<Eigen::MatrixXd>(const Eigen::MatrixBase<Eigen::MatrixXd>&) const",
+    "Eigen::MatrixBase<Eigen::MatrixXd>::operator*<Eigen::MatrixXd>(const Eigen::MatrixBase<Eigen::MatrixXd>&) const",
+    "Eigen::DenseBase<Eigen::MatrixXd>::transpose()",
+    "Eigen::DenseBase<Eigen::CwiseBinaryOp<Eigen::internal::scalar_sum_op<double, double>, const Eigen::MatrixXd, const Eigen::MatrixXd>>::eval() const",
+    "Eigen::DenseBase<Eigen::Product<Eigen::MatrixXd, Eigen::MatrixXd, 0>>::eval() const",
+    "Eigen::DenseBase<Eigen::Transpose<Eigen::MatrixXd>>::eval() const",
+    "Eigen::MatrixXd::operator=<Eigen::Product<Eigen::MatrixXd, Eigen::MatrixXd, 0>>(const Eigen::DenseBase<Eigen::Product<Eigen::MatrixXd, Eigen::MatrixXd, 0>>&)",
+    "Eigen::MatrixBase<Eigen::Matrix3d>::inverse() const",
+    "Eigen::DenseBase<Eigen::Inverse<Eigen::Matrix3d>>::eval() const",
+    "Eigen::MatrixBase<Eigen::Matrix3d>::operator*<Eigen::Vector3d>(const Eigen::MatrixBase<Eigen::Vector3d>&) const",
+    "Eigen::DenseBase<Eigen::Product<Eigen::Matrix3d, Eigen::Vector3d, 0>>::eval() const",
+    "Eigen::MatrixBase<Eigen::Matrix4f>::operator*<Eigen::Matrix4f>(const Eigen::MatrixBase<Eigen::Matrix4f>&) const",
+    "Eigen::DenseBase<Eigen::Product<Eigen::Matrix4f, Eigen::Matrix4f, 0>>::eval() const",
+    "Eigen::DenseBase<Eigen::Transpose<Eigen::Matrix4f>>::eval() const",
+    "Eigen::DenseBase<Eigen::Matrix4f>::transpose()",
+
+    # Block<...> returns: block(i, j, rows, cols) is a member template on the row and
+    # column count types; col(j) and row(i) are not.
+    "Eigen::DenseBase<Eigen::MatrixXd>::block<Eigen::Index, Eigen::Index>(Eigen::Index, Eigen::Index, Eigen::Index, Eigen::Index)",
+    "Eigen::DenseBase<Eigen::MatrixXd>::col(Eigen::Index)",
+    "Eigen::DenseBase<Eigen::MatrixXd>::row(Eigen::Index)",
+    "Eigen::DenseBase<Eigen::Block<Eigen::MatrixXd, -1, -1, false>>::setZero()",
+    "Eigen::DenseBase<Eigen::Block<Eigen::MatrixXd, -1, -1, false>>::sum() const",
+    "Eigen::DenseBase<Eigen::Block<Eigen::MatrixXd, -1, 1, true>>::sum() const",
+    "Eigen::DenseBase<Eigen::Block<Eigen::MatrixXd, 1, -1, false>>::sum() const",
+
+    # Fixed size, not vectorized: Vector3d (24 bytes), Matrix3d (72 bytes).
+    "Eigen::PlainObjectBase<Eigen::Vector3d>::coeffRef(Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::Vector3d>::data()",
+    "Eigen::MatrixBase<Eigen::Vector3d>::cross<Eigen::Vector3d>(const Eigen::MatrixBase<Eigen::Vector3d>&) const",
+    "Eigen::MatrixBase<Eigen::Vector3d>::dot<Eigen::Vector3d>(const Eigen::MatrixBase<Eigen::Vector3d>&) const",
+    "Eigen::MatrixBase<Eigen::Vector3d>::norm() const",
+    "Eigen::PlainObjectBase<Eigen::Matrix3d>::coeffRef(Eigen::Index, Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::Matrix3d>::data()",
+    "Eigen::MatrixBase<Eigen::Matrix3d>::determinant() const",
+
+    # Fixed size and 32-byte aligned under -mavx: Matrix4f (64 bytes), Vector4d (32).
+    # Matrix4f::operator=(const Matrix4f&) sits beside operator= templates; restored
+    # 2026-12-13, left out until RepliBuild.jl 94cb5a33 could name it
+    # (GENERATOR-instantiate-overload-with-template.md).
+    "Eigen::Matrix4f::operator=(const Eigen::Matrix4f&)",
+    "Eigen::PlainObjectBase<Eigen::Matrix4f>::coeffRef(Eigen::Index, Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::Matrix4f>::data()",
+    "Eigen::MatrixBase<Eigen::Matrix4f>::setIdentity()",
+    "Eigen::DenseBase<Eigen::Matrix4f>::sum() const",
+    "Eigen::PlainObjectBase<Eigen::Vector4d>::coeffRef(Eigen::Index)",
+    "Eigen::PlainObjectBase<Eigen::Vector4d>::data()",
+    "Eigen::MatrixBase<Eigen::Vector4d>::dot<Eigen::Vector4d>(const Eigen::MatrixBase<Eigen::Vector4d>&) const",
+    "Eigen::DenseBase<Eigen::Vector4d>::sum() const",
+
+    # Map: a view of memory the caller owns (a Julia Array).
+    "Eigen::DenseBase<Eigen::Map<Eigen::MatrixXd>>::sum() const",
+    "Eigen::DenseBase<Eigen::Map<Eigen::MatrixXd>>::setZero()",
+    "Eigen::DenseBase<Eigen::Map<Eigen::MatrixXd>>::transposeInPlace()",
+    "Eigen::DenseBase<Eigen::Map<const Eigen::VectorXd>>::sum() const",
+
+    # Decompositions. The class templates are under `templates` above; compute() and
+    # solve() are member templates, so each is named here with its argument type, and
+    # Solve<Dec, Rhs> (another lazy expression) is made a vector with eval().
+    "Eigen::LLT<Eigen::MatrixXd>::compute<Eigen::MatrixXd>(const Eigen::EigenBase<Eigen::MatrixXd>&)",
+    "Eigen::LLT<Eigen::MatrixXd>::compute<Eigen::Map<Eigen::MatrixXd>>(const Eigen::EigenBase<Eigen::Map<Eigen::MatrixXd>>&)",
+    "Eigen::SolverBase<Eigen::LLT<Eigen::MatrixXd>>::solve<Eigen::VectorXd>(const Eigen::MatrixBase<Eigen::VectorXd>&) const",
+    "Eigen::DenseBase<Eigen::Solve<Eigen::LLT<Eigen::MatrixXd>, Eigen::VectorXd>>::eval() const",
+    "Eigen::PartialPivLU<Eigen::MatrixXd>::compute<Eigen::MatrixXd>(const Eigen::EigenBase<Eigen::MatrixXd>&)",
+    "Eigen::SolverBase<Eigen::PartialPivLU<Eigen::MatrixXd>>::solve<Eigen::VectorXd>(const Eigen::MatrixBase<Eigen::VectorXd>&) const",
+    "Eigen::DenseBase<Eigen::Solve<Eigen::PartialPivLU<Eigen::MatrixXd>, Eigen::VectorXd>>::eval() const",
+    "Eigen::HouseholderQR<Eigen::MatrixXd>::compute<Eigen::MatrixXd>(const Eigen::EigenBase<Eigen::MatrixXd>&)",
+    "Eigen::SolverBase<Eigen::HouseholderQR<Eigen::MatrixXd>>::solve<Eigen::VectorXd>(const Eigen::MatrixBase<Eigen::VectorXd>&) const",
+    "Eigen::DenseBase<Eigen::Solve<Eigen::HouseholderQR<Eigen::MatrixXd>, Eigen::VectorXd>>::eval() const",
+    "Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd>::compute<Eigen::MatrixXd>(const Eigen::EigenBase<Eigen::MatrixXd>&, int)",
+    "Eigen::JacobiSVD<Eigen::MatrixXd>::compute<Eigen::MatrixXd>(const Eigen::MatrixBase<Eigen::MatrixXd>&)",
+    "Eigen::SVDBase<Eigen::JacobiSVD<Eigen::MatrixXd>>::singularValues() const",
+    "Eigen::EigenSolver<Eigen::MatrixXd>::compute<Eigen::MatrixXd>(const Eigen::EigenBase<Eigen::MatrixXd>&, bool)",
+    "Eigen::DenseBase<Eigen::VectorXcd>::sum() const",
+    "Eigen::PlainObjectBase<Eigen::VectorXcd>::coeff(Eigen::Index) const",
+    "Eigen::PlainObjectBase<Eigen::VectorXcd>::rows",
+]
+
+[cache]
+enabled = true

@@ -1,0 +1,159 @@
+[project]
+name = "imath"
+version = "3.2.3"
+root = "."
+
+# Imath = the vector/matrix/half library under OpenEXR (ASWF). Almost all of
+# it is header-only class templates (Vec2/3/4<T>, Matrix22/33/44<T>, Quat<T>,
+# Box<T>, Color3/4<T>, Line3<T>, Plane3<T>, Frustum<T>, Euler<T>) with
+# operator overloads, plus `half`, a 16-bit float written as a class around a
+# uint16_t. The compiled library is five small sources: half.cpp (the 64K
+# half->float lookup table, printBits, stream operators), ImathFun.cpp
+# (succf/predf/...), ImathMatrixAlgo.cpp (explicit, IMATH_EXPORT'ed
+# instantiations of jacobiSVD, jacobiEigenSolver, min/maxEigenVector,
+# procrustesRotationAndTranslation; identity33f/44d/... constants),
+# ImathColorAlgo.cpp (hsv2rgb_d, rgb2hsv_d) and ImathRandom.cpp (Rand32,
+# Rand48's erand48/nrand48).
+#
+# Added to the Hub as a deliberately hostile C++ library: what does not wrap
+# is recorded in FINDINGS.md and the GENERATOR-*.md reports beside this file.
+#
+# Admission-gate notes:
+#   * Generated header: every header includes ImathExport.h -> ImathConfig.h,
+#     which cmake's configure writes from config/ImathConfig.h.in. Harvested
+#     into config/ by harvest.jl (RepliBuild.SysConfigGen); not hand-written.
+#   * One flag set: the probe found one target, `Imath` [shared], 5 TUs,
+#     UNIFORM (config/SYSCONFIG.md).
+#   * Excludes are the probe's set difference (toml_fragment), checked by hand.
+[dependencies.imath]
+type = "git"
+url = "https://github.com/AcademySoftwareFoundation/Imath.git"
+tag = "v3.2.3"
+# `v3.2.3` is an ANNOTATED tag: the ref is the tag object 4188e70c79…, and
+# this is the commit it points at (`git ls-remote … 'refs/tags/v3.2.3^{}'`).
+# harvest.jl checks the clone's HEAD against it.
+commit = "5f27ba266d3ea1565e912570c30b5eafc89959f1"
+exclude = [
+    "src/Imath/toFloat.cpp",   # has a main(): the generator of toFloat.h's table (toFloat.h is checked in)
+    "src/ImathTest/",          # ImathTest: the unit tests, a main()
+    "src/python/",             # PyImath (boost::python), another library
+    "src/pybind11/",           # pybind11 bindings, another library
+    "website/",                # documentation examples, main()s
+    "share/",                  # ci and build helpers
+]
+
+[compile]
+# From upstream's compile_commands.json for the Imath target (harvest.jl):
+#   IMATH_EXPORTS, Imath_EXPORTS — cmake's export defines for the shared target;
+#     IMATH_EXPORT itself comes from ImathConfig.h (IMATH_ENABLE_API_VISIBILITY
+#     -> visibility("default")), kept as harvested.
+#   NDEBUG — upstream builds Release.
+#   -std=c++17 — upstream asks for cxx_std_14 and gets the compiler's default,
+#     C++17 for clang; stated so the API does not move with the compiler.
+#   -fstandalone-debug — the API is header classes; without it the DWARF of a
+#     record the library only uses is a declaration and the forced unit cannot
+#     define its inline constructors.
+# Upstream compiles with -fvisibility=hidden: that is `visibility = "hidden"`
+# below (the engine's key for it). Upstream's -fvisibility-inlines-hidden is
+# NOT carried: it would hide every inline member function of every class,
+# the class templates' included, which is the whole header API.
+# -O2 rather than upstream's -O3, as every Hub recipe.
+flags = ["-O2", "-fPIC", "-std=c++17", "-fstandalone-debug", "-DIMATH_EXPORTS", "-DImath_EXPORTS", "-DNDEBUG"]
+visibility = "hidden"
+parallel = true
+# config/ FIRST: ImathConfig.h is the harvested one, and the system has no
+# Imath of its own, but the order is the rule (see packages/pcre2).
+include_dirs = ["config", ".replibuild_cache/deps/imath/src/Imath"]
+
+[link]
+enable_lto = false
+optimization_level = "2"
+link_libraries = ["m"]    # upstream: target_link_libraries(Imath PUBLIC m)
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "cpp"
+# half.h's C section: imath_half_to_float / imath_float_to_half are
+# `static inline` C functions (no symbol), declared here like macros.
+# ImathConfig.h: the version string, a value macro.
+shim_headers = ["half.h", "ImathConfig.h"]
+
+[wrap.macros.imath_half_to_float]
+ret = "float"
+args = ["imath_half_bits_t"]
+
+[wrap.macros.imath_float_to_half]
+ret = "imath_half_bits_t"
+args = ["float"]
+
+[wrap.macros.IMATH_VERSION_STRING]
+ret = "const char*"
+
+[types]
+strictness = "warn"
+allow_unknown_structs = true
+allow_function_pointers = true
+template_headers = ["ImathVec.h", "ImathMatrix.h", "ImathMatrixAlgo.h", "ImathQuat.h", "ImathBox.h",
+                    "ImathColor.h", "ImathLine.h", "ImathPlane.h", "ImathFrustum.h", "ImathRoots.h", "ImathMath.h"]
+# The class template specializations a caller would use (Imath's own V2s,
+# V2i, V2i64, V2f, V2d, V3s, V3i, V3f, V3d, V3h, V4f, V4d, M33f/d, M44f/d,
+# Quatf/d, Box3f/d, C3f, C4f, C4h, Line3f/d, Plane3f/d, Frustumf/d), and
+# Math<long double> to push `long double`. The wrap report asks for this
+# ("list the specialization in [types] templates to instantiate its
+# members"). Under `visibility = "hidden"` the members it instantiates stay
+# hidden and unbound: GENERATOR-template-members-hidden.md. Left as is.
+templates = [
+    "Imath::Vec2<short>", "Imath::Vec2<int>", "Imath::Vec2<int64_t>", "Imath::Vec2<float>", "Imath::Vec2<double>",
+    "Imath::Vec3<short>", "Imath::Vec3<int>", "Imath::Vec3<float>", "Imath::Vec3<double>", "Imath::Vec3<Imath::half>",
+    "Imath::Vec4<float>", "Imath::Vec4<double>",
+    "Imath::Matrix33<float>", "Imath::Matrix33<double>", "Imath::Matrix44<float>", "Imath::Matrix44<double>",
+    "Imath::Quat<float>", "Imath::Quat<double>",
+    "Imath::Box<Imath::Vec3<float>>", "Imath::Box<Imath::Vec3<double>>",
+    "Imath::Color3<float>", "Imath::Color4<float>", "Imath::Color4<Imath::half>",
+    "Imath::Line3<float>", "Imath::Line3<double>", "Imath::Plane3<float>", "Imath::Plane3<double>",
+    "Imath::Frustum<float>", "Imath::Frustum<double>",
+    "Imath::Math<long double>",
+]
+# Free function templates and members of class templates that the target
+# mechanisms need, as toml.md's "C++ functions only the headers define" says
+# to name them (function templates, member function templates, members of a
+# class template). Each is a real C++ entry point, compiled from the headers.
+instantiate = [
+    # algorithms (ImathMatrixAlgo.h, ImathRoots.h)
+    "Imath::extractEulerXYZ<double>",
+    "Imath::extractSHRT<double>(const Imath::Matrix44<double>&, Imath::Vec3<double>&, Imath::Vec3<double>&, Imath::Vec3<double>&, Imath::Vec3<double>&, bool)",
+    "Imath::solveCubic<double>",
+    # free operator template: s * v
+    "Imath::operator*<double>(double, const Imath::Vec3<double>&)",
+    # Vec3<double>: member function templates (enable_if) and operators
+    "Imath::Vec3<double>::length<double>",
+    "Imath::Vec3<double>::normalized<double>",
+    "Imath::Vec3<double>::operator^",              # dot
+    "Imath::Vec3<double>::operator%",              # cross
+    "Imath::Vec3<double>::operator+",
+    "Imath::Vec3<double>::operator-() const",      # unary minus (binary minus is another overload)
+    "Imath::Vec3<double>::operator[](int)",        # returns T&
+    "Imath::Vec3<double>::operator==<double>",     # a member template
+    # Vec3<half>: half by value inside a record
+    "Imath::Vec3<Imath::half>::operator+",
+    "Imath::Vec3<Imath::half>::operator^",
+    # Matrix44<double>: exceptions, by-value 128-byte returns, T[4][4] member
+    "Imath::Matrix44<double>::inverse(bool) const",     # throws std::invalid_argument when singular
+    "Imath::Matrix44<double>::inverse() const",         # noexcept
+    "Imath::Matrix44<double>::gjInverse(bool) const",   # throws too
+    "Imath::Matrix44<double>::determinant",
+    "Imath::Matrix44<double>::operator*(const Imath::Matrix44<double>&) const",
+    "Imath::Matrix44<double>::operator[](int)",         # returns T* (a row)
+    "Imath::Matrix44<double>::setEulerAngles<double>",
+    "Imath::Matrix44<double>::translate<double>",
+    "Imath::Quat<double>::setAxisAngle",
+    "Imath::Quat<double>::toMatrix44",
+    "Imath::Box<Imath::Vec3<double>>::extendBy(const Imath::Vec3<double>&)",
+    # long double by value (expected: refused)
+    "Imath::Math<long double>::sqrt",
+]
+
+[cache]
+enabled = true

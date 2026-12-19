@@ -1,0 +1,421 @@
+[project]
+name = "boostmultiprecision"
+version = "1.92.0"
+root = "."
+
+# Boost.Multiprecision 1.92.0, header-only, in its standalone mode
+# (BOOST_MP_STANDALONE). "Standalone" at this tag still means two other Boost
+# libraries: standalone_config.hpp #errors without Boost.Config, and
+# cpp_bin_float.hpp / cpp_dec_float.hpp include Boost.Math special functions
+# (asinh, gamma, ...), which build in Boost.Math's own standalone mode
+# (BOOST_MATH_STANDALONE). So three git dependencies, all at boost-1.92.0, the
+# same Boost.Math pin as packages/boostmath.
+#
+# Header-only: nothing exists until something instantiates it. The surface is
+# instantiated by the engine's keys alone, no source file of this package's:
+#   [types] records      the number<> types (makes each class and its inline
+#                        non-template constructors part of the build)
+#   [types] instantiate  their member functions and the free functions
+# See docs/src/header-only.md, "C++ functions only the headers define".
+#
+# Admission-gate notes:
+#   * No configure, no generator: every header is in git.
+#   * One flag set: C++17 + the two standalone defines + quadmath.h's folder.
+#   * The trees' compiled sources are tests, examples, benchmarks, plots, b2
+#     feature probes and generators. test/ example/ doc/ build/ are skipped by
+#     the walker; the rest is excluded below. None is the library.
+[dependencies.boostmultiprecision]
+type = "git"
+url = "https://github.com/boostorg/multiprecision.git"
+tag = "boost-1.92.0"                                   # not an annotated tag
+commit = "ce3db86f748eb78f01cd4893295c1aed6520b381"
+exclude = [
+    "config/",        # b2 feature probes (has_float128.cpp, has_gmp.cpp ...), each a main()
+    "performance/",   # benchmarks, main()s, need GMP/MPFR
+    "plots/",         # error-plot drivers, main()s
+    "tools/",         # sincos.cpp coefficient generator
+]
+
+[dependencies.boostconfig]
+type = "git"
+url = "https://github.com/boostorg/config.git"
+tag = "boost-1.92.0"
+commit = "115e718e0fd72329e69fc776dac99811385d6f77"
+exclude = [
+    "checks/",        # b2 configuration checks, main()s
+    "tools/",         # generate.cpp
+]
+
+[dependencies.boostmath]
+type = "git"
+url = "https://github.com/boostorg/math.git"
+tag = "boost-1.92.0"
+commit = "f12be767c04d9499aaa6f88b22d5f1b464c1c27a"     # = packages/boostmath's pin
+exclude = [           # packages/boostmath's list: nothing here is the header library
+    "src/", "tools/", "reporting/", "config/", "include_private/", "build/",
+]
+
+[compile]
+# BOOST_MP_STANDALONE / BOOST_MATH_STANDALONE: no Boost beyond the three deps.
+# (Multiprecision would also infer standalone from missing boost/assert.hpp.)
+# -idirafter <gcc>/include: float128.hpp includes <quadmath.h>, which is GCC's
+#   and lives in GCC's private header folder; clang does not ship it or search
+#   there. -idirafter, not include_dirs, so GCC's stddef.h etc. stay behind
+#   clang's own. HOST-SPECIFIC: GCC 16 on Arch; another host has another path.
+# -fstandalone-debug: [types] records classes are defined in DWARF only where
+#   a unit needs their definition; the number<> classes have header-only
+#   constructors (constructor homing would leave declarations).
+flags = ["-O2", "-fPIC", "-std=c++17", "-DBOOST_MP_STANDALONE", "-DBOOST_MATH_STANDALONE",
+         "-idirafter", "/usr/lib/gcc/x86_64-pc-linux-gnu/16/include",
+         "-fstandalone-debug"]
+# Every member crosses a number<> record (non-trivially copyable, 16-aligned)
+# or may throw, so nearly all calls are thunks: compile them at wrap time.
+aot_thunks = true
+parallel = true
+
+[link]
+enable_lto = false
+optimization_level = "2"
+# float128_backend calls libquadmath (sqrtq, expq, quadmath_snprintf ...).
+link_libraries = ["quadmath"]
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "cpp"
+
+# Template names come out 150-800 characters long (every template argument,
+# defaults included). The free functions get one short name per operation;
+# the ten number types become its methods, told apart by the typed
+# `Ref{number_…}` they take. Keys are patterns on the wrapper's own names
+# (docs/src/toml.md "Names").
+#
+# Member functions (convert_to<T>, assign<V>, sign, is_zero) keep their long
+# names: renaming them collapses them. A member's object is an untyped
+# `this`, so ten classes' `convert_to<double>` become one `(Any)` signature
+# and 9 of 10 are dropped as duplicates (the wrap says "UNREACHABLE"):
+# GENERATOR-rename-members-collapse.md. test_deep.jl looks them up by type.
+[wrap.rename]
+"boost_multiprecision_sqrt_boost_multiprecision_backends_*"         = "mp_sqrt"
+"boost_multiprecision_exp_boost_multiprecision_backends_*"          = "mp_exp"
+"boost_multiprecision_log_boost_multiprecision_backends_*"          = "mp_log"
+"boost_multiprecision_abs_boost_multiprecision_backends_*"          = "mp_abs"
+"boost_multiprecision_pow_boost_multiprecision_backends_*"          = "mp_pow"
+"boost_multiprecision_operatorplus_boost_multiprecision_backends_*" = "mp_add"
+"boost_multiprecision_operatorminus_boost_multiprecision_backends_*" = "mp_sub"
+"boost_multiprecision_operatormul_boost_multiprecision_backends_*"  = "mp_mul"
+"boost_multiprecision_operatordiv_boost_multiprecision_backends_*"  = "mp_div"
+# Two names, not one: both factorials take only an `unsigned`, so as methods
+# of one name they would be one signature and one would be dropped.
+"boost_math_factorial_boost_multiprecision_number_boost_multiprecision_backends_cpp_bin_float_50u_*_option0" = "factorial_bin50"
+"boost_math_factorial_boost_multiprecision_number_boost_multiprecision_backends_cpp_dec_float_50u_*_option0" = "factorial_dec50"
+
+[types]
+strictness = "warn"
+allow_unknown_structs = true
+allow_function_pointers = true
+template_headers = ["boost/multiprecision/cpp_int.hpp", "boost/multiprecision/cpp_bin_float.hpp",
+                    "boost/multiprecision/cpp_dec_float.hpp", "boost/multiprecision/float128.hpp",
+                    "boost/math/special_functions/factorials.hpp"]
+# NOT [types] templates: `template class number<B, ET>;` instantiates every
+# non-template member, and number<> has members valid only for some backends
+# (operator%= static_asserts an integer type; precision() needs a variable-
+# precision backend). The build stops on the generated unit. Engine gap,
+# already reported: packages/eigen/GENERATOR-class-template-member-static-assert.md
+# (also seen here; FINDINGS.md).
+#
+# Restored 2026-12-13 (left out at 445401be because the build refused them;
+# listed after each type's is_zero below):
+#   * T::str(std::streamsize, std::ios_base::fmtflags) const,
+#     T::convert_to<std::string>() const, T::assign<std::string>(const std::string&)
+#     for all ten types (30 entries): refused as "is a virtual member function"
+#     because the function type names std::string (cxx11 abi_tag):
+#     packages/nlohmannjson/GENERATOR-instantiate-abi-tag.md, fixed in ebbfda6b.
+#   * T::compare(const T&) const, T::operator+=/-=/*=//=(const T&) (50 entries):
+#     each has a member template of the same name, and the entry was refused
+#     ("no overload ... takes exactly"):
+#     packages/eigen/GENERATOR-instantiate-overload-with-template.md, fixed in 94cb5a33.
+# Not listed:
+#   * Constructors from double / const char* / std::string: number<>'s are all
+#     constructor templates, which no key names (a forced unit skips "a
+#     constructor template"; instantiate refuses constructors). A value is
+#     made as default constructor + assign<V>.
+records = [
+    "boost::multiprecision::cpp_int",
+    "boost::multiprecision::int128_t",
+    "boost::multiprecision::uint128_t",
+    "boost::multiprecision::int256_t",
+    "boost::multiprecision::checked_int128_t",
+    "boost::multiprecision::cpp_bin_float_50",
+    "boost::multiprecision::cpp_dec_float_50",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>",
+    "boost::multiprecision::cpp_bin_float_quad",
+    "boost::multiprecision::float128",
+]
+instantiate = [
+    # ── cpp_int (arbitrary precision, heap limbs, et_on)
+    "std::numeric_limits<boost::multiprecision::cpp_int>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::cpp_int::convert_to<double>() const",
+    "boost::multiprecision::cpp_int::convert_to<long double>() const",
+    "boost::multiprecision::cpp_int::assign<double>(const double&)",
+    "boost::multiprecision::cpp_int::assign<long double>(const long double&)",
+    "boost::multiprecision::cpp_int::sign() const",
+    "boost::multiprecision::cpp_int::is_zero() const",
+    "boost::multiprecision::cpp_int::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::cpp_int::convert_to<std::string>() const",
+    "boost::multiprecision::cpp_int::assign<std::string>(const std::string&)",
+    "boost::multiprecision::cpp_int::compare(const boost::multiprecision::cpp_int&) const",
+    "boost::multiprecision::cpp_int::operator+=(const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::cpp_int::operator-=(const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::cpp_int::operator*=(const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::cpp_int::operator/=(const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::cpp_int::assign<__int128>(const __int128&)",
+    "boost::multiprecision::cpp_int::convert_to<__int128>() const",
+    "boost::multiprecision::cpp_int::convert_to<unsigned __int128>() const",
+    "boost::multiprecision::cpp_int::convert_to<long long>() const",
+    "boost::multiprecision::pow<boost::multiprecision::cpp_int::backend_type>(const boost::multiprecision::cpp_int&, const unsigned&)",
+    "boost::multiprecision::operator+<boost::multiprecision::cpp_int::backend_type>(const boost::multiprecision::cpp_int&, const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::operator-<boost::multiprecision::cpp_int::backend_type>(const boost::multiprecision::cpp_int&, const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::operator*<boost::multiprecision::cpp_int::backend_type>(const boost::multiprecision::cpp_int&, const boost::multiprecision::cpp_int&)",
+    "boost::multiprecision::operator/<boost::multiprecision::cpp_int::backend_type>(const boost::multiprecision::cpp_int&, const boost::multiprecision::cpp_int&)",
+    # ── int128_t (fixed 128-bit magnitude + sign, et_off)
+    "std::numeric_limits<boost::multiprecision::int128_t>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::int128_t::convert_to<double>() const",
+    "boost::multiprecision::int128_t::convert_to<long double>() const",
+    "boost::multiprecision::int128_t::assign<double>(const double&)",
+    "boost::multiprecision::int128_t::assign<long double>(const long double&)",
+    "boost::multiprecision::int128_t::sign() const",
+    "boost::multiprecision::int128_t::is_zero() const",
+    "boost::multiprecision::int128_t::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::int128_t::convert_to<std::string>() const",
+    "boost::multiprecision::int128_t::assign<std::string>(const std::string&)",
+    "boost::multiprecision::int128_t::compare(const boost::multiprecision::int128_t&) const",
+    "boost::multiprecision::int128_t::operator+=(const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::int128_t::operator-=(const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::int128_t::operator*=(const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::int128_t::operator/=(const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::int128_t::assign<__int128>(const __int128&)",
+    "boost::multiprecision::int128_t::convert_to<__int128>() const",
+    "boost::multiprecision::int128_t::convert_to<unsigned __int128>() const",
+    "boost::multiprecision::int128_t::convert_to<long long>() const",
+    "boost::multiprecision::pow<boost::multiprecision::int128_t::backend_type>(const boost::multiprecision::int128_t&, const unsigned&)",
+    "boost::multiprecision::operator+<boost::multiprecision::int128_t::backend_type>(const boost::multiprecision::int128_t&, const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::operator-<boost::multiprecision::int128_t::backend_type>(const boost::multiprecision::int128_t&, const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::operator*<boost::multiprecision::int128_t::backend_type>(const boost::multiprecision::int128_t&, const boost::multiprecision::int128_t&)",
+    "boost::multiprecision::operator/<boost::multiprecision::int128_t::backend_type>(const boost::multiprecision::int128_t&, const boost::multiprecision::int128_t&)",
+    # ── uint128_t (et_off)
+    "std::numeric_limits<boost::multiprecision::uint128_t>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::uint128_t::convert_to<double>() const",
+    "boost::multiprecision::uint128_t::convert_to<long double>() const",
+    "boost::multiprecision::uint128_t::assign<double>(const double&)",
+    "boost::multiprecision::uint128_t::assign<long double>(const long double&)",
+    "boost::multiprecision::uint128_t::sign() const",
+    "boost::multiprecision::uint128_t::is_zero() const",
+    "boost::multiprecision::uint128_t::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::uint128_t::convert_to<std::string>() const",
+    "boost::multiprecision::uint128_t::assign<std::string>(const std::string&)",
+    "boost::multiprecision::uint128_t::compare(const boost::multiprecision::uint128_t&) const",
+    "boost::multiprecision::uint128_t::operator+=(const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::uint128_t::operator-=(const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::uint128_t::operator*=(const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::uint128_t::operator/=(const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::uint128_t::assign<unsigned __int128>(const unsigned __int128&)",
+    "boost::multiprecision::uint128_t::convert_to<__int128>() const",
+    "boost::multiprecision::uint128_t::convert_to<unsigned __int128>() const",
+    "boost::multiprecision::uint128_t::convert_to<long long>() const",
+    "boost::multiprecision::pow<boost::multiprecision::uint128_t::backend_type>(const boost::multiprecision::uint128_t&, const unsigned&)",
+    "boost::multiprecision::operator+<boost::multiprecision::uint128_t::backend_type>(const boost::multiprecision::uint128_t&, const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::operator-<boost::multiprecision::uint128_t::backend_type>(const boost::multiprecision::uint128_t&, const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::operator*<boost::multiprecision::uint128_t::backend_type>(const boost::multiprecision::uint128_t&, const boost::multiprecision::uint128_t&)",
+    "boost::multiprecision::operator/<boost::multiprecision::uint128_t::backend_type>(const boost::multiprecision::uint128_t&, const boost::multiprecision::uint128_t&)",
+    # ── int256_t (fixed 4 limbs inline, 48 bytes, et_off)
+    "std::numeric_limits<boost::multiprecision::int256_t>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::int256_t::convert_to<double>() const",
+    "boost::multiprecision::int256_t::convert_to<long double>() const",
+    "boost::multiprecision::int256_t::assign<double>(const double&)",
+    "boost::multiprecision::int256_t::assign<long double>(const long double&)",
+    "boost::multiprecision::int256_t::sign() const",
+    "boost::multiprecision::int256_t::is_zero() const",
+    "boost::multiprecision::int256_t::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::int256_t::convert_to<std::string>() const",
+    "boost::multiprecision::int256_t::assign<std::string>(const std::string&)",
+    "boost::multiprecision::int256_t::compare(const boost::multiprecision::int256_t&) const",
+    "boost::multiprecision::int256_t::operator+=(const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::int256_t::operator-=(const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::int256_t::operator*=(const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::int256_t::operator/=(const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::int256_t::assign<__int128>(const __int128&)",
+    "boost::multiprecision::int256_t::convert_to<__int128>() const",
+    "boost::multiprecision::int256_t::convert_to<unsigned __int128>() const",
+    "boost::multiprecision::int256_t::convert_to<long long>() const",
+    "boost::multiprecision::pow<boost::multiprecision::int256_t::backend_type>(const boost::multiprecision::int256_t&, const unsigned&)",
+    "boost::multiprecision::operator+<boost::multiprecision::int256_t::backend_type>(const boost::multiprecision::int256_t&, const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::operator-<boost::multiprecision::int256_t::backend_type>(const boost::multiprecision::int256_t&, const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::operator*<boost::multiprecision::int256_t::backend_type>(const boost::multiprecision::int256_t&, const boost::multiprecision::int256_t&)",
+    "boost::multiprecision::operator/<boost::multiprecision::int256_t::backend_type>(const boost::multiprecision::int256_t&, const boost::multiprecision::int256_t&)",
+    # ── checked_int128_t (throws std::overflow_error, et_off)
+    "std::numeric_limits<boost::multiprecision::checked_int128_t>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::checked_int128_t::convert_to<double>() const",
+    "boost::multiprecision::checked_int128_t::convert_to<long double>() const",
+    "boost::multiprecision::checked_int128_t::assign<double>(const double&)",
+    "boost::multiprecision::checked_int128_t::assign<long double>(const long double&)",
+    "boost::multiprecision::checked_int128_t::sign() const",
+    "boost::multiprecision::checked_int128_t::is_zero() const",
+    "boost::multiprecision::checked_int128_t::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::checked_int128_t::convert_to<std::string>() const",
+    "boost::multiprecision::checked_int128_t::assign<std::string>(const std::string&)",
+    "boost::multiprecision::checked_int128_t::compare(const boost::multiprecision::checked_int128_t&) const",
+    "boost::multiprecision::checked_int128_t::operator+=(const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::checked_int128_t::operator-=(const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::checked_int128_t::operator*=(const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::checked_int128_t::operator/=(const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::checked_int128_t::assign<__int128>(const __int128&)",
+    "boost::multiprecision::checked_int128_t::convert_to<__int128>() const",
+    "boost::multiprecision::checked_int128_t::convert_to<unsigned __int128>() const",
+    "boost::multiprecision::checked_int128_t::convert_to<long long>() const",
+    "boost::multiprecision::pow<boost::multiprecision::checked_int128_t::backend_type>(const boost::multiprecision::checked_int128_t&, const unsigned&)",
+    "boost::multiprecision::operator+<boost::multiprecision::checked_int128_t::backend_type>(const boost::multiprecision::checked_int128_t&, const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::operator-<boost::multiprecision::checked_int128_t::backend_type>(const boost::multiprecision::checked_int128_t&, const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::operator*<boost::multiprecision::checked_int128_t::backend_type>(const boost::multiprecision::checked_int128_t&, const boost::multiprecision::checked_int128_t&)",
+    "boost::multiprecision::operator/<boost::multiprecision::checked_int128_t::backend_type>(const boost::multiprecision::checked_int128_t&, const boost::multiprecision::checked_int128_t&)",
+    # ── cpp_bin_float_50 (et_off by Boost's default)
+    "std::numeric_limits<boost::multiprecision::cpp_bin_float_50>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::cpp_bin_float_50::convert_to<double>() const",
+    "boost::multiprecision::cpp_bin_float_50::convert_to<long double>() const",
+    "boost::multiprecision::cpp_bin_float_50::assign<double>(const double&)",
+    "boost::multiprecision::cpp_bin_float_50::assign<long double>(const long double&)",
+    "boost::multiprecision::cpp_bin_float_50::sign() const",
+    "boost::multiprecision::cpp_bin_float_50::is_zero() const",
+    "boost::multiprecision::cpp_bin_float_50::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::cpp_bin_float_50::convert_to<std::string>() const",
+    "boost::multiprecision::cpp_bin_float_50::assign<std::string>(const std::string&)",
+    "boost::multiprecision::cpp_bin_float_50::compare(const boost::multiprecision::cpp_bin_float_50&) const",
+    "boost::multiprecision::cpp_bin_float_50::operator+=(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::cpp_bin_float_50::operator-=(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::cpp_bin_float_50::operator*=(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::cpp_bin_float_50::operator/=(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::sqrt<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::exp<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::log<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::abs<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::pow<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&, const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::operator+<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&, const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::operator-<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&, const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::operator*<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&, const boost::multiprecision::cpp_bin_float_50&)",
+    "boost::multiprecision::operator/<boost::multiprecision::cpp_bin_float_50::backend_type>(const boost::multiprecision::cpp_bin_float_50&, const boost::multiprecision::cpp_bin_float_50&)",
+    # ── cpp_dec_float_50 (et_on)
+    "std::numeric_limits<boost::multiprecision::cpp_dec_float_50>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::cpp_dec_float_50::convert_to<double>() const",
+    "boost::multiprecision::cpp_dec_float_50::convert_to<long double>() const",
+    "boost::multiprecision::cpp_dec_float_50::assign<double>(const double&)",
+    "boost::multiprecision::cpp_dec_float_50::assign<long double>(const long double&)",
+    "boost::multiprecision::cpp_dec_float_50::sign() const",
+    "boost::multiprecision::cpp_dec_float_50::is_zero() const",
+    "boost::multiprecision::cpp_dec_float_50::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::cpp_dec_float_50::convert_to<std::string>() const",
+    "boost::multiprecision::cpp_dec_float_50::assign<std::string>(const std::string&)",
+    "boost::multiprecision::cpp_dec_float_50::compare(const boost::multiprecision::cpp_dec_float_50&) const",
+    "boost::multiprecision::cpp_dec_float_50::operator+=(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::cpp_dec_float_50::operator-=(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::cpp_dec_float_50::operator*=(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::cpp_dec_float_50::operator/=(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::sqrt<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::exp<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::log<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::abs<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::pow<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&, const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::operator+<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&, const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::operator-<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&, const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::operator*<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&, const boost::multiprecision::cpp_dec_float_50&)",
+    "boost::multiprecision::operator/<boost::multiprecision::cpp_dec_float_50::backend_type>(const boost::multiprecision::cpp_dec_float_50&, const boost::multiprecision::cpp_dec_float_50&)",
+    # ── cpp_dec_float<50> with et_off: the expression-template comparison
+    "std::numeric_limits<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::convert_to<double>() const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::convert_to<long double>() const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::assign<double>(const double&)",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::assign<long double>(const long double&)",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::sign() const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::is_zero() const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::convert_to<std::string>() const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::assign<std::string>(const std::string&)",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::compare(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&) const",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::operator+=(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::operator-=(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::operator*=(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::operator/=(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::sqrt<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::exp<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::log<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::abs<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::pow<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&, const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::operator+<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&, const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::operator-<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&, const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::operator*<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&, const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    "boost::multiprecision::operator/<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>::backend_type>(const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&, const boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>&)",
+    # ── cpp_bin_float_quad (113-bit software quad, et_off)
+    "std::numeric_limits<boost::multiprecision::cpp_bin_float_quad>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::cpp_bin_float_quad::convert_to<double>() const",
+    "boost::multiprecision::cpp_bin_float_quad::convert_to<long double>() const",
+    "boost::multiprecision::cpp_bin_float_quad::assign<double>(const double&)",
+    "boost::multiprecision::cpp_bin_float_quad::assign<long double>(const long double&)",
+    "boost::multiprecision::cpp_bin_float_quad::sign() const",
+    "boost::multiprecision::cpp_bin_float_quad::is_zero() const",
+    "boost::multiprecision::cpp_bin_float_quad::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::cpp_bin_float_quad::convert_to<std::string>() const",
+    "boost::multiprecision::cpp_bin_float_quad::assign<std::string>(const std::string&)",
+    "boost::multiprecision::cpp_bin_float_quad::compare(const boost::multiprecision::cpp_bin_float_quad&) const",
+    "boost::multiprecision::cpp_bin_float_quad::operator+=(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::cpp_bin_float_quad::operator-=(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::cpp_bin_float_quad::operator*=(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::cpp_bin_float_quad::operator/=(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::sqrt<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::exp<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::log<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::abs<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::pow<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&, const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::operator+<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&, const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::operator-<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&, const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::operator*<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&, const boost::multiprecision::cpp_bin_float_quad&)",
+    "boost::multiprecision::operator/<boost::multiprecision::cpp_bin_float_quad::backend_type>(const boost::multiprecision::cpp_bin_float_quad&, const boost::multiprecision::cpp_bin_float_quad&)",
+    # ── float128 (__float128 inside, libquadmath, et_off)
+    "std::numeric_limits<boost::multiprecision::float128>::max",                 # dropped from the wrapper at 445401be: packages/spdlog/GENERATOR-instantiate-std-function-template-dropped.md, fixed in 07b81548
+    "boost::multiprecision::float128::convert_to<double>() const",
+    "boost::multiprecision::float128::convert_to<long double>() const",
+    "boost::multiprecision::float128::assign<double>(const double&)",
+    "boost::multiprecision::float128::assign<long double>(const long double&)",
+    "boost::multiprecision::float128::sign() const",
+    "boost::multiprecision::float128::is_zero() const",
+    "boost::multiprecision::float128::str(std::streamsize, std::ios_base::fmtflags) const",
+    "boost::multiprecision::float128::convert_to<std::string>() const",
+    "boost::multiprecision::float128::assign<std::string>(const std::string&)",
+    "boost::multiprecision::float128::compare(const boost::multiprecision::float128&) const",
+    "boost::multiprecision::float128::operator+=(const boost::multiprecision::float128&)",
+    "boost::multiprecision::float128::operator-=(const boost::multiprecision::float128&)",
+    "boost::multiprecision::float128::operator*=(const boost::multiprecision::float128&)",
+    "boost::multiprecision::float128::operator/=(const boost::multiprecision::float128&)",
+    "boost::multiprecision::sqrt<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&)",
+    "boost::multiprecision::exp<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&)",
+    "boost::multiprecision::log<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&)",
+    "boost::multiprecision::abs<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&)",
+    "boost::multiprecision::pow<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&, const boost::multiprecision::float128&)",
+    "boost::multiprecision::operator+<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&, const boost::multiprecision::float128&)",
+    "boost::multiprecision::operator-<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&, const boost::multiprecision::float128&)",
+    "boost::multiprecision::operator*<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&, const boost::multiprecision::float128&)",
+    "boost::multiprecision::operator/<boost::multiprecision::float128::backend_type>(const boost::multiprecision::float128&, const boost::multiprecision::float128&)",
+    # ── an expression evaluated into a number (et_on only): operator= from the expression type
+    "boost::multiprecision::cpp_int::operator=<boost::multiprecision::detail::add_immediates, boost::multiprecision::cpp_int, boost::multiprecision::cpp_int, void, void>",
+    "boost::multiprecision::cpp_dec_float_50::operator=<boost::multiprecision::detail::function, boost::multiprecision::detail::number_kind_floating_pointsqrt_funct<boost::multiprecision::cpp_dec_float_50::backend_type>, boost::multiprecision::cpp_dec_float_50, void, void>",
+    # ── __float128 itself by value
+    "boost::multiprecision::float128::assign<__float128>(const __float128&)",
+    "boost::multiprecision::float128::convert_to<__float128>() const",
+    "boost::multiprecision::float128_procs::ldexp",
+    "boost::multiprecision::float128_procs::nextafter",
+    # ── Boost.Math on a multiprecision type
+    "boost::math::factorial<boost::multiprecision::cpp_bin_float_50>(unsigned)",
+    "boost::math::factorial<boost::multiprecision::number<boost::multiprecision::backends::cpp_dec_float<50>, boost::multiprecision::et_off>>(unsigned)",
+]
+
+[cache]
+enabled = true

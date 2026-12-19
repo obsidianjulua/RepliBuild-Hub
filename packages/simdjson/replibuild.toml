@@ -1,0 +1,141 @@
+[project]
+name = "simdjson"
+version = "5.4.1"
+root = "."
+
+# simdjson = the SIMD JSON parser (Apache-2.0 / MIT). Its whole C++ API is
+# header-inline templates and classes: simdjson_result<T> (a value-or-error
+# class template deriving from std::pair<T, error_code>) returned by value
+# from nearly every call, std::string_view in and out, padded_string,
+# over-aligned SIMD records, runtime CPU dispatch through a virtual
+# `implementation` class, the DOM API (dom::parser, dom::element) and the
+# On-Demand API (ondemand::parser, document, value, forward-only iterators).
+# It is in the Hub to push those mechanisms, not because it wraps cleanly.
+#
+# Which source: the amalgamation, singleheader/simdjson.cpp (+ simdjson.h),
+# as upstream's README recommends. The amalgamated simdjson.cpp is
+# self-contained (it inlines every header it needs; it does not include
+# simdjson.h) and is generated from src/simdjson.cpp, the one source
+# upstream's cmake `simdjson` target compiles (CMakeLists.txt:204), so it is
+# the same code in one file. Every other .cpp in the tree is either a
+# fragment src/simdjson.cpp #includes (src/*.cpp, src/internal/*.cpp: not
+# translation units of their own), a program, or a benchmark.
+#
+# Admission-gate notes:
+#   * No configure step generates anything the library compiles: cmake's
+#     configure decides only test/benchmark targets and the defines below.
+#   * One flag set: one translation unit.
+#   * Runtime dispatch is inside the one unit: fallback, westmere, haswell and
+#     icelake kernels are all compiled, each under its own
+#     `#pragma clang attribute` target, and the active one is chosen at first
+#     use from CPUID. No per-file -m flags are needed.
+[dependencies.simdjson]
+type = "git"
+url = "https://github.com/simdjson/simdjson.git"
+tag = "v5.4.1"
+# The tag is annotated (tag object ae6ce6efd518c7df9d8ba82f136413e70d8be1af);
+# this is the commit it peels to.
+commit = "e1aec421bdbb6c0c177ba2c7c8ebb353faa11f5b"
+exclude = [
+    "src/",                              # the unity source and its #included fragments: the amalgamation is the same code
+    "benchmark/",                        # benchmarks, each with a main()
+    "fuzz/",                             # fuzzers: LLVMFuzzerTestOneInput
+    "tools/",                            # sjmin: a main()
+    "scripts/",                          # one C++ helper with a main()
+    "singleheader/amalgamate_demo.cpp",  # the amalgamation's demo program: a main()
+]
+
+[compile]
+# Defines are upstream's for the shared target (cmake, Release):
+#   SIMDJSON_THREADS_ENABLED=1 — SIMDJSON_ENABLE_THREADS defaults ON
+#     (CMakeLists.txt:388); enables the threaded document_stream.
+#   NDEBUG — CMAKE_BUILD_TYPE defaults to Release (developer-options.cmake:103).
+# SIMDJSON_EXCEPTIONS is left at its default, 1 (cmake/exception-flags.cmake):
+# the exception-throwing interface is one of the mechanisms under test.
+# -std=c++17 is upstream's SIMDJSON_CXX_STANDARD default
+# (developer-options.cmake:125). -O2 rather than Release's -O3, to match
+# [link] optimization_level.
+# -fstandalone-debug: the [types] records classes below have inline
+# constructors only, so under plain -g (constructor homing) their DWARF has
+# no definition and the forced unit has nothing to plan from.
+flags = ["-O2", "-fPIC", "-std=c++17", "-fstandalone-debug", "-DSIMDJSON_THREADS_ENABLED=1", "-DNDEBUG"]
+parallel = true
+# The wrapper JIT-compiles a thunk for nearly every call (simdjson_result,
+# string_view and C++ exceptions cross through one): measured 102 s at first
+# load. Compiled ahead of time by `wrap` into libsimdjson_thunks.so instead.
+aot_thunks = true
+
+[link]
+enable_lto = false
+optimization_level = "2"
+link_libraries = ["pthread"]   # Threads::Threads, PUBLIC on the cmake target
+
+[binary]
+type = "shared"
+
+[wrap]
+language = "cpp"
+# The amalgamation's public header: what the records, instantiate and forced
+# units include. Spelled with its folder, because the checkout's include/ has
+# a different simdjson.h (the non-amalgamated umbrella) that `-I include`
+# would find first.
+shim_headers = ["singleheader/simdjson.h"]
+
+[types]
+strictness = "warn"
+# The public classes the library's own source never uses: without these the
+# build's DWARF has no dom::parser, padded_string or ondemand::parser at all
+# (113 functions, all internal). Each is compiled from simdjson.h by the
+# records unit, and the forced unit then defines its inline members.
+# `simdjson::ondemand` is the alias of `simdjson::fallback::ondemand` (the
+# compile-time kernel without -march), which is how the wrapper names them.
+# Build warns that eight of them "still have no definition"; they are all
+# defined (FINDINGS.md, records warning).
+records = [
+    "simdjson::padded_string",
+    "simdjson::padded_string_view",
+    "simdjson::simdjson_error",
+    "simdjson::dom::parser",
+    "simdjson::dom::document",
+    "simdjson::dom::element",
+    "simdjson::dom::array",
+    "simdjson::dom::object",
+    "simdjson::ondemand::parser",
+    "simdjson::ondemand::document",
+    "simdjson::ondemand::value",
+    "simdjson::ondemand::array",
+    "simdjson::ondemand::object",
+]
+# NOT SET, engine gap, already reported at
+# ../eigen/GENERATOR-class-template-member-static-assert.md (repro of this
+# shape: repro/template-member-ill-formed/): `[types] templates` writes
+# `template class simdjson::simdjson_result<double>;`, which compiles every
+# member, and simdjson_result's rvalue conversion operator is ill-formed for
+# every T on purpose ("no viable conversion from returned value of type
+# 'double' to function return type 'rvalue_conversion_type'"), so the build
+# stops. Without it simdjson_result<T>'s own members (error(), value(),
+# get()) are unbound; its value and error are still read as the fields of
+# the returned struct. The entries the API wants:
+# template_headers = ["singleheader/simdjson.h"]
+# templates = [
+#     "simdjson::simdjson_result<double>",
+#     "simdjson::simdjson_result<int64_t>",
+#     "simdjson::simdjson_result<bool>",
+#     "simdjson::simdjson_result<std::string_view>",
+#     "simdjson::simdjson_result<simdjson::padded_string>",
+#     "simdjson::simdjson_result<simdjson::dom::element>",
+#     "simdjson::simdjson_result<simdjson::ondemand::document>",
+#     "simdjson::simdjson_result<simdjson::ondemand::value>",
+# ]
+template_headers = ["singleheader/simdjson.h"]
+# A free inline function nothing in the library calls with this signature;
+# `error_message(int)`, the deprecated overload, is why the parameter list is
+# written out.
+instantiate = [
+    "simdjson::error_message(simdjson::error_code)",
+]
+allow_unknown_structs = true
+allow_function_pointers = true
+
+[cache]
+enabled = true

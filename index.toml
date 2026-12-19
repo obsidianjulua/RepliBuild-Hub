@@ -262,6 +262,42 @@ version = "1.0.28"
 language = "rust"
 tags = ["versions", "rust", "parsing"]
 
+[jsoncpp]
+description = "JsonCpp — C++ JSON reader and writer built around Json::Value: text crosses as Julia Strings, member names as a Vector{String}, values returned by value are held and ended by Julia"
+version = "1.9.8"
+language = "cpp"
+tags = ["json", "parser", "cpp"]
+
+[yamlcpp]
+description = "yaml-cpp — YAML 1.2 parser and emitter for C++: Node with shared document ownership held and ended by Julia, as<T>/push_back/operator[] instantiated per type, Emitter through its member API (no streams, no std::string templates yet)"
+version = "0.9.0"
+language = "cpp"
+tags = ["yaml", "parser", "emitter", "cpp"]
+
+[simdjson]
+description = "simdjson — SIMD JSON parsing (amalgamation, runtime CPU dispatch): DOM and On-Demand values, simdjson_result value+error pairs, error_message; parse/iterate entry points are ref-qualified and not yet bound (parse_many/iterate_many are)"
+version = "5.4.1"
+language = "cpp"
+tags = ["json", "parser", "simd", "cpp"]
+
+[imath]
+description = "Imath — VFX math: half (16-bit float class, bit-exact with Float16), Vec/Matrix/Quat/Box/Color templates instantiated for common scalars, Euler/SHRT extraction, eigen solvers, solveCubic (harvested ImathConfig.h)"
+version = "3.2.3"
+language = "cpp"
+tags = ["math", "half", "linear-algebra", "graphics", "vfx", "cpp"]
+
+[boostmultiprecision]
+description = "Boost.Multiprecision (standalone, header-only) — int128/256, checked ints, 50-digit binary and decimal floats, cpp_bin_float_quad, float128 handles; arithmetic, sqrt/exp/log/pow, factorial instantiated by a recipe; values made by assign (number constructors not yet reachable)"
+version = "1.92.0"
+language = "cpp"
+tags = ["math", "bignum", "multiprecision", "boost", "cpp", "header-only"]
+
+[eigen]
+description = "Eigen 5 (header-only, -mavx) — MatrixXd/VectorXd and fixed sizes, zero-copy Map over Julia arrays, blocks, expressions evaluated through eval(), LLT/LU/QR/SelfAdjointEigenSolver/JacobiSVD/EigenSolver; fixed 32-byte-aligned types need aligned memory"
+version = "5.0.1"
+language = "cpp"
+tags = ["linear-algebra", "matrix", "simd", "decomposition", "cpp", "header-only"]
+
 [daqhats]
 description = "Measurement Computing MCC DAQ HAT library for the Raspberry Pi (MCC 118, 128, 134, 152, 172), libgpiod 2 compiled in"
 version = "1.5.0.1"
