@@ -71,6 +71,59 @@ shim_headers = ["daqhats.h"]
 # library's own constructor and destructor (util.c), which the loader runs.
 exclude_symbols = ["gpiod_*", "cJSON_*", "gpio_*", "_*", "init", "fini"]
 
+# Constants the public headers #define. A scan's options (daqhats.h OPTS_*)
+# and status bits (STATUS_*), the address limit, mcc128.h's mode and range
+# flags, and mcc134.h's thermocouple sentinel values. Each is a function of
+# no arguments in the wrapper, returning the value the C compiler gives it.
+[wrap.macros.MAX_NUMBER_HATS]
+ret = "int"
+[wrap.macros.OPTS_DEFAULT]
+ret = "uint32_t"
+[wrap.macros.OPTS_NOSCALEDATA]
+ret = "uint32_t"
+[wrap.macros.OPTS_NOCALIBRATEDATA]
+ret = "uint32_t"
+[wrap.macros.OPTS_EXTCLOCK]
+ret = "uint32_t"
+[wrap.macros.OPTS_EXTTRIGGER]
+ret = "uint32_t"
+[wrap.macros.OPTS_CONTINUOUS]
+ret = "uint32_t"
+[wrap.macros.STATUS_HW_OVERRUN]
+ret = "uint16_t"
+[wrap.macros.STATUS_BUFFER_OVERRUN]
+ret = "uint16_t"
+[wrap.macros.STATUS_TRIGGERED]
+ret = "uint16_t"
+[wrap.macros.STATUS_RUNNING]
+ret = "uint16_t"
+[wrap.macros.A_IN_MODE_SE_FLAG]
+ret = "uint8_t"
+[wrap.macros.A_IN_MODE_DIFF_FLAG]
+ret = "uint8_t"
+[wrap.macros.A_IN_MODE_BIT_MASK]
+ret = "uint8_t"
+[wrap.macros.A_IN_MODE_BIT_POS]
+ret = "uint8_t"
+[wrap.macros.A_IN_RANGE_BIP_10V_FLAG]
+ret = "uint8_t"
+[wrap.macros.A_IN_RANGE_BIP_5V_FLAG]
+ret = "uint8_t"
+[wrap.macros.A_IN_RANGE_BIP_2V_FLAG]
+ret = "uint8_t"
+[wrap.macros.A_IN_RANGE_BIP_1V_FLAG]
+ret = "uint8_t"
+[wrap.macros.A_IN_RANGE_BIT_MASK]
+ret = "uint8_t"
+[wrap.macros.A_IN_RANGE_BIT_POS]
+ret = "uint8_t"
+[wrap.macros.OPEN_TC_VALUE]
+ret = "double"
+[wrap.macros.OVERRANGE_TC_VALUE]
+ret = "double"
+[wrap.macros.COMMON_MODE_TC_VALUE]
+ret = "double"
+
 [types]
 strictness = "warn"
 allow_unknown_structs = true
